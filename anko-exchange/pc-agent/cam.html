@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>Switch Cam</title>
+<style>
+  body { margin: 0; background: #111; color: #eee; font-family: sans-serif; }
+  header { display: flex; gap: 12px; align-items: center; padding: 8px 12px; background: #1c1c1c; flex-wrap: wrap; }
+  header .title { font-weight: bold; }
+  header select, header button { font-size: 14px; }
+  #wrap { position: relative; width: 100%; max-width: 100vw; }
+  video { width: 100%; display: block; background: #000; }
+  #grid { position: absolute; inset: 0; pointer-events: none; display: none; }
+  #grid .cell-label { position: absolute; font-size: 12px; color: rgba(255,255,0,.9);
+                      text-shadow: 1px 1px 2px #000; transform: translate(2px, 1px); }
+  #hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+          color: #fff; font-size: 20px; text-shadow: 1px 1px 3px #000; cursor: pointer; }
+</style>
+</head>
+<body>
+<header>
+  <span class="title">Switch Cam</span>
+  <select id="devices"></select>
+  <span id="devlabel"></span>
+  <button id="gridbtn">グリッド: OFF</button>
+  <button id="fsbtn">Fullscreen</button>
+  <span id="info"></span>
+</header>
+<div id="wrap">
+  <video id="cam" autoplay playsinline muted></video>
+  <div id="grid"></div>
+  <div id="hint">クリックしてコントロール</div>
+</div>
+<script>
+const video = document.getElementById('cam');
+const sel = document.getElementById('devices');
+const devlabel = document.getElementById('devlabel');
+const info = document.getElementById('info');
+const grid = document.getElementById('grid');
+const hint = document.getElementById('hint');
+let stream = null;
+
+// Build grid labels: columns A-J, rows 1-10. Cell "C3" = column C, row 3.
+(function buildGrid() {
+  const cols = 'ABCDEFGHIJ';
+  for (let r = 0; r < 10; r++) {
+    for (let c = 0; c < 10; c++) {
+      const s = document.createElement('span');
+      s.className = 'cell-label';
+      s.textContent = cols[c] + (r + 1);
+      s.style.left = (c * 10) + '%';
+      s.style.top = (r * 10) + '%';
+      grid.appendChild(s);
+    }
+  }
+  grid.style.background =
+    'repeating-linear-gradient(to right, rgba(255,255,0,.35) 0 1px, transparent 1px 10%),' +
+    'repeating-linear-gradient(to bottom, rgba(255,255,0,.35) 0 1px, transparent 1px 10%)';
+})();
+
+document.getElementById('gridbtn').addEventListener('click', (e) => {
+  const on = grid.style.display !== 'block';
+  grid.style.display = on ? 'block' : 'none';
+  e.target.textContent = on ? 'グリッド: ON' : 'グリッド: OFF';
+});
+document.getElementById('fsbtn').addEventListener('click', () => {
+  document.getElementById('wrap').requestFullscreen();
+});
+hint.addEventListener('click', () => { hint.style.display = 'none'; });
+
+async function start(deviceId) {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  const constraints = deviceId
+    ? { video: { deviceId: { exact: deviceId } }, audio: false }
+    : { video: true, audio: false };
+  stream = await navigator.mediaDevices.getUserMedia(constraints);
+  video.srcObject = stream;
+  const track = stream.getVideoTracks()[0];
+  const st = track.getSettings ? track.getSettings() : {};
+  devlabel.textContent = track.label || '';
+  info.textContent = (st.width && st.height)
+    ? st.width + 'x' + st.height + ' @' + Math.round(st.frameRate || 30) + 'fps'
+    : '';
+}
+
+async function init() {
+  // One throwaway call so device labels are populated.
+  const tmp = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+  tmp.getTracks().forEach(t => t.stop());
+  const devs = (await navigator.mediaDevices.enumerateDevices())
+    .filter(d => d.kind === 'videoinput');
+  sel.innerHTML = '';
+  let preferred = null;
+  devs.forEach(d => {
+    const o = document.createElement('option');
+    o.value = d.deviceId;
+    o.textContent = d.label || d.deviceId;
+    sel.appendChild(o);
+    if (!preferred && /USB Video/i.test(d.label || '')) preferred = d.deviceId;
+  });
+  if (preferred) sel.value = preferred;
+  await start(sel.value || null);
+}
+sel.addEventListener('change', () => start(sel.value));
+init().catch(e => { info.textContent = 'Error: ' + e.message; });
+</script>
+</body>
+</html>
