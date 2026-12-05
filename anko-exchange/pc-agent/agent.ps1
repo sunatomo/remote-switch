@@ -63,8 +63,12 @@ function Get-FrameBytes($withGrid) {
   $ffargs = @('-f', 'gdigrab', '-framerate', '5', '-i', 'desktop')
   if ($withGrid) { $ffargs += @('-vf', 'drawgrid=w=iw/10:h=ih/10:t=2:c=yellow@0.6') }
   $ffargs += @('-frames:v', '1', '-q:v', '3', '-y', $FrameFile)
-  & ffmpeg @ffargs 2>$null | Out-Null
-  if (-not (Test-Path $FrameFile)) { throw 'frame capture failed' }
+  # ffmpeg always writes its banner/logs to stderr; with EAP=Stop the first
+  # stderr line would throw in PS 5.1, so relax it just for this call.
+  $prev = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try { & ffmpeg @ffargs 2>$null | Out-Null } finally { $ErrorActionPreference = $prev }
+  if ($LASTEXITCODE -ne 0 -or -not (Test-Path $FrameFile)) { throw "frame capture failed (ffmpeg exit $LASTEXITCODE)" }
   return [IO.File]::ReadAllBytes($FrameFile)
 }
 
