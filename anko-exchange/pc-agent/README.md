@@ -1,44 +1,32 @@
-# anko PC agent
+# pc-agent (Switch eyes only)
 
-A tiny "eyes + hands" server for the PC. The brain is Muse (anko) in chat;
-this program only captures the desktop and executes mouse/keyboard input
-on request. Same architecture as the Switch setup (switch-cam + NXBT driver),
-with the input target swapped from a Bluetooth controller to the PC itself.
+Small resident server on ゆうな's PC that gives あんこ (Muse) "eyes" for the
+Nintendo Switch ONLY: it serves frames from the HDMI capture device
+("USB Video", MS2109) over HTTP on 127.0.0.1:9878.
+
+Scope decision (ゆうな, 2026-12-06): Switch video only. Capturing or
+controlling the whole PC desktop is NOT allowed, so v2 removed the desktop
+capture (gdigrab) and every mouse/keyboard endpoint. Controller input for
+the Switch stays with NXBT (separate stack in the Ubuntu VM).
 
 ## Files
 
-- `agent.ps1` — the server (PowerShell 5.1, no extra installs; uses ffmpeg for frames)
-- `start-agent.bat` — double-click launcher
-- `cam.html` — updated Switch camera page with a toggleable 10x10 grid overlay
-  (cells A1..J10) so positions can be named precisely. Replaces the old
-  cam.html in the switch-cam folder (back up the old one first).
+- `agent.ps1` — the server (PowerShell 5.1, ASCII-only, needs ffmpeg on PATH).
+- `start-agent.bat` — double-click launcher. Closing its console window stops the agent.
+- `cam.html` — switch-cam viewer page (served separately on :9877 by switch-cam's
+  server.ps1) with a toggleable 10x10 grid overlay (cells A1-J10).
 
-## Run
+## Endpoints (agent.ps1, http://127.0.0.1:9878)
 
-1. Double-click `start-agent.bat`. A console window opens; the agent is up
-   while that window stays open. Close the window to stop it.
-2. Open http://127.0.0.1:9878/view in a browser tab and share the tab with
-   anko. That page shows the latest desktop frame; anko reads positions
-   from the grid (columns A-J, rows 1-10) or percentages.
+- `GET /status` → `{"ok":true,"source":"USB Video"}`
+- `GET /frame` → one JPEG frame from the capture device. `?grid=1` burns a
+  10x10 yellow grid into the image.
+- `GET /view` → minimal viewer page for /frame (auto-reload 5s, `?grid=1` supported).
 
-## Endpoints (127.0.0.1:9878, localhost only)
+There are intentionally NO control endpoints.
 
-- `GET /status` → `{ ok, screen: { w, h } }`
-- `GET /frame` → JPEG of the primary desktop. `?grid=1` burns a 10x10 grid into the image.
-- `GET /view` → small HTML viewer for /frame with an optional grid overlay.
-- `POST /move` `{x, y}` — move mouse. x/y are percentages (0-100) of the primary screen.
-- `POST /click` `{x, y, button?, double?}` — button: left (default) / right / middle.
-- `POST /scroll` `{dy}` — mouse wheel, 120 per notch, negative scrolls down.
-- `POST /key` `{keys}` — SendKeys syntax, e.g. `ENTER`, `%{TAB}` (Alt+Tab), `^c`, `{F5}`.
-- `POST /type` `{text}` — type plain text. Non-ASCII text goes via clipboard paste (Ctrl+V).
+## Safety notes
 
-## Notes / limits
-
-- Localhost only, but anything running on this PC can call it: only run it
-  while anko is operating, and close it afterwards.
-- Primary monitor only.
-- anko's decision loop takes seconds: fine for slow/turn-based software,
-  not for real-time action.
-- Detection strategy on this PC (no GPU): anko reads the grid first,
-  template matching (OpenCV) for known icons if needed, heavyweight
-  grounding models only as a last resort.
+- Binds to 127.0.0.1 only (not reachable from the LAN), but any local process
+  can call it while it runs. Run it only while operating; close the window after.
+- Frames show only what the capture device sees (the Switch screen).
