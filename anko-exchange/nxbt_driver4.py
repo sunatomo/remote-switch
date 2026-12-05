@@ -9,7 +9,7 @@ SWITCH_ADDR = "C8:48:05:2E:99:3B"
 nx = nxbt.Nxbt()
 idx = nx.create_controller(
     nxbt.PRO_CONTROLLER,
-    reconnect_target=SWITCH_ADDR,
+    reconnect_address=SWITCH_ADDR,
 )
 print("WAITING_FOR_CONNECTION", flush=True)
 nx.wait_for_connection(idx)
