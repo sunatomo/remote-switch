@@ -28,7 +28,8 @@
 <div id="keys">
   左スティック: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ／ 右スティック: <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd>（押している間だけ倒れる）<br>
   ボタン: <kbd>I</kbd>=X <kbd>J</kbd>=Y <kbd>K</kbd>=B <kbd>L</kbd>=A ／ <kbd>Q</kbd>=L <kbd>E</kbd>=R <kbd>1</kbd>=ZL <kbd>0</kbd>=ZR<br>
-  十字: <kbd>T</kbd><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd> ／ <kbd>-</kbd>=マイナス <kbd>=</kbd>=プラス <kbd>Enter</kbd>=HOME ／ キャプチャ: <kbd>C</kbd> ／ スティック押し込み: <kbd>V</kbd>=L3 <kbd>N</kbd>=R3
+  十字: <kbd>T</kbd><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd> ／ <kbd>-</kbd>=マイナス <kbd>=</kbd>=プラス <kbd>Enter</kbd>=HOME ／ キャプチャ: <kbd>C</kbd> ／ スティック押し込み: <kbd>V</kbd>=L3 <kbd>N</kbd>=R3<br>
+  ボタンを0.35秒以上押して離すと「長押し」入力も送られます（クイーンズ・ブラッドのパスなど）。
 </div>
 <script>
 const v = document.getElementById('v');
@@ -126,6 +127,7 @@ function pushStick(side) {
   if (x === 0 && y === 0) send({ t: 'center', s: side });
   else send({ t: 'stick', s: side, x: x, y: y });
 }
+const downAt = {};
 window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (STICK_KEYS[e.code]) {
@@ -136,9 +138,17 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   const b = BUTTONS[e.code];
-  if (b) { send({ t: 'press', b: b }); e.preventDefault(); }
+  if (b) { downAt[e.code] = performance.now(); send({ t: 'press', b: b }); e.preventDefault(); }
 });
 window.addEventListener('keyup', (e) => {
+  if (BUTTONS[e.code] && downAt[e.code]) {
+    const dt = (performance.now() - downAt[e.code]) / 1000;
+    delete downAt[e.code];
+    if (dt >= 0.35) {
+      const sec = Math.min(2, Math.round(dt * 10) / 10);
+      send({ t: 'hold', b: BUTTONS[e.code], sec: sec });
+    }
+  }
   if (STICK_KEYS[e.code]) {
     const side = STICK_KEYS[e.code][0];
     held[side].delete(e.code);
