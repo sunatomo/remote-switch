@@ -193,7 +193,7 @@ class Handler(BaseHTTPRequestHandler):
 # ---------------- nxbt worker (main thread) ----------------
 def nxbt_worker():
     nx = nxbt.Nxbt()
-    idx = nx.create_controller(nxbt.ControllerType.PRO_CONTROLLER)
+    idx = nx.create_controller(nxbt.PRO_CONTROLLER)
     print("WAITING_FOR_CONNECTION", flush=True)
     nx.wait_for_connection(idx)
     state["connected"] = True
