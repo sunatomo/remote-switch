@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Continue'
 $qb = 'D:\Captures\qb'
 New-Item -ItemType Directory -Force -Path "$qb\narration", "$qb\expr", "$qb\subs" | Out-Null
-$raw = 'https://raw.githubusercontent.com/sunatomo/remote-switch/anko-exchange/qb-video'
+$raw = 'https://raw.githubusercontent.com/sunatomo/remote-switch/anko-exchange/anko-exchange/qb-video'
 $nar = @('n00_intro.mp3','g01_open.mp3','g02_mulligan.mp3','g03_goodhand.mp3','g04_move1.mp3','g05_mu.mp3','g06_center.mp3','g07_surprise.mp3','g08_sad.mp3','g09_elepha.mp3','g10_winline.mp3','g11_careful.mp3','g12_target.mp3','g13_placed.mp3','g14_winfirm.mp3','n15_ending.mp3')
 $exp = @('anko-01-normal.png','anko-02-joy.png','anko-04-sad.png','anko-05-fun.png','anko-06-thinking.png','anko-08-fired-up.png','anko-09-surprised.png')
 $sub = @('s01.txt','s02.txt','s03.txt','s04.txt','s05.txt','s06.txt','s07.txt','s08.txt','s09.txt','s10.txt','s11.txt','s12.txt','s13.txt','s14.txt','i1.txt','i2.txt','i3.txt','i4.txt','e1.txt','e2.txt','e3.txt','e4.txt')
