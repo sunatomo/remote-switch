@@ -139,8 +139,20 @@ function startMeter() {
 }
 async function startAudio() {
   try {
-    const id = micSel.value;
-    if (!id) { astatEl.textContent = '音声デバイスなし'; return; }
+    let id = micSel.value;
+    if (!id) {
+      // Without mic permission the browser blanks deviceIds/labels, so no
+      // exact-device request is possible yet. Request plainly once to trigger
+      // the permission prompt, then re-enumerate.
+      const tmp = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+        video: false
+      });
+      tmp.getTracks().forEach(t => t.stop());
+      await listMics();
+      id = micSel.value;
+      if (!id) { astatEl.textContent = '音声デバイスなし'; return; }
+    }
     if (audioStream) { audioStream.getTracks().forEach(t => t.stop()); audioStream = null; }
     audioStream = await navigator.mediaDevices.getUserMedia({
       audio: { deviceId: { exact: id }, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
