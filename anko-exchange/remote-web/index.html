@@ -23,6 +23,8 @@
   <span class="st" id="res"></span>
   <button id="reload">カメラ再読込</button>
   <button id="pagereload">ページ再読み込み</button>
+  <label class="st"><input type="checkbox" id="toggle"> トグルモード</label>
+  <span class="st">保持中: <span id="latched">-</span></span>
   <span class="st">最後の入力: <span id="last">-</span></span>
 </div>
 <video id="v" autoplay playsinline muted></video>
@@ -30,7 +32,8 @@
   左スティック: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ／ 右スティック: <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd>（押している間だけ倒れる）<br>
   ボタン: <kbd>I</kbd>=X <kbd>J</kbd>=Y <kbd>K</kbd>=B <kbd>L</kbd>=A ／ <kbd>Q</kbd>=L <kbd>E</kbd>=R <kbd>1</kbd>=ZL <kbd>0</kbd>=ZR<br>
   十字: <kbd>T</kbd><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd> ／ <kbd>-</kbd>=マイナス <kbd>=</kbd>=プラス <kbd>Enter</kbd>=HOME ／ キャプチャ: <kbd>C</kbd> ／ スティック押し込み: <kbd>V</kbd>=L3 <kbd>N</kbd>=R3<br>
-  ボタンを0.35秒以上押して離すと「長押し」入力も送られます（クイーンズ・ブラッドのパスなど）。
+  ボタンを0.35秒以上押して離すと「長押し」入力も送られます（クイーンズ・ブラッドのパスなど）。<br>
+  トグルモード: ボタン／スティックを1回押すと押しっぱなしになり、もう1回押すと離れます。モードを切ると全部離れます。
 </div>
 <script>
 const v = document.getElementById('v');
@@ -130,19 +133,63 @@ function pushStick(side) {
   else send({ t: 'stick', s: side, x: x, y: y });
 }
 const downAt = {};
+// ---------- toggle mode ----------
+// ON: a button key toggles the button latched-down / released; a stick key
+// toggles that direction latched / back to center. Turning the mode OFF (or
+// unchecking) releases everything.
+const toggleEl = document.getElementById('toggle');
+const latchedEl = document.getElementById('latched');
+let toggleMode = false;
+const latchedBtns = new Set();
+function showLatched() {
+  const parts = [...latchedBtns];
+  if (held.L.size) parts.push('Lスティック');
+  if (held.R.size) parts.push('Rスティック');
+  latchedEl.textContent = parts.length ? parts.join(', ') : '-';
+}
+function releaseAll() {
+  latchedBtns.forEach(b => send({ t: 'up', b: b }));
+  latchedBtns.clear();
+  held.L.clear(); held.R.clear();
+  send({ t: 'center', s: 'L' }); send({ t: 'center', s: 'R' });
+  showLatched();
+}
+toggleEl.addEventListener('change', () => {
+  toggleMode = toggleEl.checked;
+  if (!toggleMode) releaseAll();
+});
 window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   if (STICK_KEYS[e.code]) {
     const side = STICK_KEYS[e.code][0];
-    held[side].add(e.code);
-    pushStick(side);
+    if (toggleMode) {
+      if (held[side].has(e.code)) held[side].delete(e.code); else held[side].add(e.code);
+      pushStick(side);
+      showLatched();
+    } else {
+      held[side].add(e.code);
+      pushStick(side);
+    }
     e.preventDefault();
     return;
   }
   const b = BUTTONS[e.code];
-  if (b) { downAt[e.code] = performance.now(); send({ t: 'press', b: b }); e.preventDefault(); }
+  if (b) {
+    if (toggleMode) {
+      if (latchedBtns.has(b)) { latchedBtns.delete(b); send({ t: 'up', b: b }); }
+      else { latchedBtns.add(b); send({ t: 'down', b: b }); }
+      showLatched();
+    } else {
+      downAt[e.code] = performance.now(); send({ t: 'press', b: b });
+    }
+    e.preventDefault();
+  }
 });
 window.addEventListener('keyup', (e) => {
+  if (toggleMode) {
+    if (BUTTONS[e.code] || STICK_KEYS[e.code]) e.preventDefault();
+    return;
+  }
   if (BUTTONS[e.code] && downAt[e.code]) {
     const dt = (performance.now() - downAt[e.code]) / 1000;
     delete downAt[e.code];
@@ -159,6 +206,7 @@ window.addEventListener('keyup', (e) => {
   }
 });
 window.addEventListener('blur', () => {
+  if (toggleMode) return;
   held.L.clear(); held.R.clear();
   send({ t: 'center', s: 'L' }); send({ t: 'center', s: 'R' });
 });
