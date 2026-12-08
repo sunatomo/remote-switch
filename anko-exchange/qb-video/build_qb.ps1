@@ -5,7 +5,7 @@ $font = 'C\:/Windows/Fonts/YuGothB.ttc'
 $log = "$qb\build.log"
 function Mark($s) { Add-Content -Path $log -Value $s }
 function Sub($file, $a, $b) {
-  return "drawtext=fontfile='$font':textfile='C\:/Captures/qb/subs/$file':fontsize=30:fontcolor=white:borderw=2:bordercolor=black:box=1:boxcolor=black@0.55:boxborderw=12:x=(w-text_w)/2:y=h-72:enable='between(t,$a,$b)'"
+  return "drawtext=fontfile='$font':textfile='D\:/Captures/qb/subs/$file':fontsize=30:fontcolor=white:borderw=2:bordercolor=black:box=1:boxcolor=black@0.55:boxborderw=12:x=(w-text_w)/2:y=h-72:enable='between(t,$a,$b)'"
 }
 function Key($idx, $lbl) {
   return "[$idx`:v]chromakey=0x01F92A:0.28:0.10,scale=300:300,format=yuva420p[$lbl]"
@@ -22,8 +22,8 @@ $fc = "[0:v]eq=brightness=-0.28:saturation=0.85,format=yuv420p[bg];" +
   (Key 1 'e1') + ';' + (Key 2 'e2') + ';' +
   "[bg][e1]overlay=W-w-16:H-h-16:enable='between(t,0,8.6)'[v1];" +
   "[v1][e2]overlay=W-w-16:H-h-16:enable='between(t,8.6,17.92)'[v2];" +
-  "[v2]drawtext=fontfile='$font':textfile='C\:/Captures/qb/subs/title1.txt':fontsize=56:fontcolor=white:borderw=2:bordercolor=black:x=(w-text_w)/2:y=235," +
-  "drawtext=fontfile='$font':textfile='C\:/Captures/qb/subs/title2.txt':fontsize=34:fontcolor=white:borderw=2:bordercolor=black:x=(w-text_w)/2:y=325," +
+  "[v2]drawtext=fontfile='$font':textfile='D\:/Captures/qb/subs/title1.txt':fontsize=56:fontcolor=white:borderw=2:bordercolor=black:x=(w-text_w)/2:y=235," +
+  "drawtext=fontfile='$font':textfile='D\:/Captures/qb/subs/title2.txt':fontsize=34:fontcolor=white:borderw=2:bordercolor=black:x=(w-text_w)/2:y=325," +
   (Sub 'i1.txt' 0 3.2) + ',' + (Sub 'i2.txt' 3.2 8.6) + ',' + (Sub 'i3.txt' 8.6 14.6) + ',' + (Sub 'i4.txt' 14.6 17.92) + '[vout];' +
   "[3:a]aresample=48000[nar];[4:a]volume=0.20,aresample=48000,afade=t=in:st=0:d=1.5,afade=t=out:st=16.42:d=1.5,atrim=0:17.92[bg];[nar][bg]amix=inputs=2:normalize=0[aout]"
 $a = @('-nostdin','-y','-framerate','30000/1001','-loop','1','-t','17.92','-i',"$qb\bg_intro.jpg",
