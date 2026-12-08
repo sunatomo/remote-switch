@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>anko switch web controller</title>
+<style>
+  body { margin:0; background:#111; color:#ddd; font-family:sans-serif; }
+  #bar { padding:6px 10px; background:#1c1c1c; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  #bar .st { font-size:13px; }
+  .ok { color:#7dd87d; } .ng { color:#e88; }
+  video { width:100%; max-height:calc(100vh - 150px); background:#000; display:block; }
+  #keys { padding:8px 10px; font-size:13px; line-height:1.9; }
+  #keys kbd { background:#333; border:1px solid #555; border-radius:3px; padding:0 5px; font-family:monospace; }
+  #last { color:#ffd76a; font-family:monospace; }
+  select { background:#222; color:#ddd; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <span class="st">WS: <span id="ws" class="ng">未接続</span></span>
+  <span class="st">コントローラ: <span id="pad" class="ng">未接続</span></span>
+  <label class="st">カメラ: <select id="cam"></select></label>
+  <button id="reload">カメラ再読込</button>
+  <span class="st">最後の入力: <span id="last">-</span></span>
+</div>
+<video id="v" autoplay playsinline muted></video>
+<div id="keys">
+  左スティック: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ／ 右スティック: <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd>（押している間だけ倒れる）<br>
+  ボタン: <kbd>I</kbd>=X <kbd>J</kbd>=Y <kbd>K</kbd>=B <kbd>L</kbd>=A ／ <kbd>Q</kbd>=L <kbd>E</kbd>=R <kbd>1</kbd>=ZL <kbd>0</kbd>=ZR<br>
+  十字: <kbd>T</kbd><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd> ／ <kbd>-</kbd>=マイナス <kbd>=</kbd>=プラス <kbd>Enter</kbd>=HOME ／ キャプチャ: <kbd>C</kbd> ／ スティック押し込み: <kbd>V</kbd>=L3 <kbd>N</kbd>=R3
+</div>
+<script>
+const v = document.getElementById('v');
+const camSel = document.getElementById('cam');
+const wsEl = document.getElementById('ws');
+const padEl = document.getElementById('pad');
+const lastEl = document.getElementById('last');
+
+// ---------- camera (same approach as switch-cam: browser talks to the device directly) ----------
+async function listCams() {
+  const devs = await navigator.mediaDevices.enumerateDevices();
+  const cams = devs.filter(d => d.kind === 'videoinput');
+  camSel.innerHTML = '';
+  cams.forEach((c, i) => {
+    const o = document.createElement('option');
+    o.value = c.deviceId;
+    o.textContent = c.label || ('camera ' + i);
+    camSel.appendChild(o);
+  });
+  const usb = cams.find(c => /usb video/i.test(c.label));
+  if (usb) camSel.value = usb.deviceId;
+  return cams;
+}
+async function startCam() {
+  try {
+    const id = camSel.value;
+    const constraints = { video: id ? { deviceId: { exact: id } } : true, audio: false };
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    v.srcObject = stream;
+  } catch (e) {
+    console.error(e);
+  }
+}
+document.getElementById('reload').onclick = async () => { await listCams(); await startCam(); };
+(async () => { await listCams(); await startCam(); })();
+
+// ---------- websocket ----------
+let ws = null;
+function connect() {
+  ws = new WebSocket('ws://' + location.host + '/ws');
+  ws.onopen = () => { wsEl.textContent = '接続'; wsEl.className = 'ok'; };
+  ws.onclose = () => { wsEl.textContent = '切断（再接続します）'; wsEl.className = 'ng'; setTimeout(connect, 2000); };
+  ws.onmessage = (ev) => {
+    try {
+      const m = JSON.parse(ev.data);
+      if (m.type === 'status') {
+        padEl.textContent = m.connected ? '接続済み' : '接続待ち（Switch側で「持ちかた/順番を変える」を開いてください）';
+        padEl.className = m.connected ? 'ok' : 'ng';
+      }
+    } catch (e) {}
+  };
+}
+connect();
+function send(obj) {
+  if (ws && ws.readyState === 1) {
+    ws.send(JSON.stringify(obj));
+    lastEl.textContent = JSON.stringify(obj);
+  }
+}
+
+// ---------- keyboard ----------
+// Buttons: keydown (no auto-repeat) = one tap. Sticks: held keys are tracked and
+// the combined tilt is re-sent on every change; all released = back to center.
+const BUTTONS = {
+  KeyI: 'X', KeyJ: 'Y', KeyK: 'B', KeyL: 'A',
+  KeyQ: 'L', KeyE: 'R', Digit1: 'ZL', Digit0: 'ZR',
+  KeyT: 'DPAD_UP', KeyF: 'DPAD_LEFT', KeyG: 'DPAD_DOWN', KeyH: 'DPAD_RIGHT',
+  Minus: 'MINUS', Equal: 'PLUS', Enter: 'HOME', KeyC: 'CAPTURE',
+  KeyV: 'L_STICK_PRESS', KeyN: 'R_STICK_PRESS'
+};
+const held = { L: new Set(), R: new Set() };
+const STICK_KEYS = {
+  KeyW: ['L', 0, -100], KeyS: ['L', 0, 100], KeyA: ['L', -100, 0], KeyD: ['L', 100, 0],
+  ArrowUp: ['R', 0, -100], ArrowDown: ['R', 0, 100], ArrowLeft: ['R', -100, 0], ArrowRight: ['R', 100, 0]
+};
+function stickVector(side) {
+  let x = 0, y = 0;
+  held[side].forEach(code => { const k = STICK_KEYS[code]; x += k[1]; y += k[2]; });
+  x = Math.max(-100, Math.min(100, x));
+  y = Math.max(-100, Math.min(100, y));
+  return [x, y];
+}
+function pushStick(side) {
+  const [x, y] = stickVector(side);
+  if (x === 0 && y === 0) send({ t: 'center', s: side });
+  else send({ t: 'stick', s: side, x: x, y: y });
+}
+window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  if (STICK_KEYS[e.code]) {
+    const side = STICK_KEYS[e.code][0];
+    held[side].add(e.code);
+    pushStick(side);
+    e.preventDefault();
+    return;
+  }
+  const b = BUTTONS[e.code];
+  if (b) { send({ t: 'press', b: b }); e.preventDefault(); }
+});
+window.addEventListener('keyup', (e) => {
+  if (STICK_KEYS[e.code]) {
+    const side = STICK_KEYS[e.code][0];
+    held[side].delete(e.code);
+    pushStick(side);
+    e.preventDefault();
+  }
+});
+window.addEventListener('blur', () => {
+  held.L.clear(); held.R.clear();
+  send({ t: 'center', s: 'L' }); send({ t: 'center', s: 'R' });
+});
+</script>
+</body>
+</html>
