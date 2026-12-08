@@ -35,6 +35,10 @@ if __name__ == '__main__':
     kind = sys.argv[1]
     if kind == 'hold':
         m = {'t': 'hold', 'b': sys.argv[2], 'sec': float(sys.argv[3])}
+    elif kind == 'down':
+        m = {'t': 'down', 'b': sys.argv[2]}
+    elif kind == 'up':
+        m = {'t': 'up', 'b': sys.argv[2]}
     elif kind == 'press':
         m = {'t': 'press', 'b': sys.argv[2]}
     elif kind == 'stick':
