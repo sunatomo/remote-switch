@@ -13,6 +13,8 @@
   #keys kbd { background:#333; border:1px solid #555; border-radius:3px; padding:0 5px; font-family:monospace; }
   #last { color:#ffd76a; font-family:monospace; }
   select { background:#222; color:#ddd; }
+  #lvlwrap { display:inline-block; width:60px; height:8px; background:#333; vertical-align:middle; }
+  #lvl { display:block; height:100%; width:0%; background:#7dd87d; }
 </style>
 </head>
 <body>
@@ -20,6 +22,9 @@
   <span class="st">WS: <span id="ws" class="ng">未接続</span></span>
   <span class="st">コントローラ: <span id="pad" class="ng">未接続</span></span>
   <label class="st">カメラ: <select id="cam"></select></label>
+  <label class="st">音声: <select id="mic"></select></label>
+  <button id="abtn">音声: ON</button>
+  <span class="st">音量 <span id="lvlwrap"><span id="lvl"></span></span></span>
   <span class="st" id="res"></span>
   <button id="reload">カメラ再読込</button>
   <button id="pagereload">ページ再読み込み</button>
@@ -27,17 +32,21 @@
   <span class="st">保持中: <span id="latched">-</span></span>
   <span class="st">最後の入力: <span id="last">-</span></span>
 </div>
-<video id="v" autoplay playsinline muted></video>
+<video id="v" autoplay playsinline></video>
 <div id="keys">
   左スティック: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> ／ 右スティック: <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd>（押している間だけ倒れる）<br>
   ボタン: <kbd>I</kbd>=X <kbd>J</kbd>=Y <kbd>K</kbd>=B <kbd>L</kbd>=A ／ <kbd>Q</kbd>=L <kbd>E</kbd>=R <kbd>1</kbd>=ZL <kbd>0</kbd>=ZR<br>
   十字: <kbd>T</kbd><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd> ／ <kbd>-</kbd>=マイナス <kbd>=</kbd>=プラス <kbd>Enter</kbd>=HOME ／ キャプチャ: <kbd>C</kbd> ／ スティック押し込み: <kbd>V</kbd>=L3 <kbd>N</kbd>=R3<br>
   ボタンを0.35秒以上押して離すと「長押し」入力も送られます（クイーンズ・ブラッドのパスなど）。<br>
-  トグルモード: ボタン／スティックを1回押すと押しっぱなしになり、もう1回押すと離れます。モードを切ると全部離れます。
+  トグルモード: ボタン／スティックを1回押すと押しっぱなしになり、もう1回押すと離れます。モードを切ると全部離れます。<br>
+  音声はUSBキャプチャの音声入力から取り込みます（このページを録画すると音も入ります）。音が出ない時は「音声: ON」ボタンを押すか、画面を一度クリックしてください。
 </div>
 <script>
 const v = document.getElementById('v');
 const camSel = document.getElementById('cam');
+const micSel = document.getElementById('mic');
+const abtn = document.getElementById('abtn');
+const lvlEl = document.getElementById('lvl');
 const wsEl = document.getElementById('ws');
 const padEl = document.getElementById('pad');
 const lastEl = document.getElementById('last');
@@ -69,6 +78,8 @@ async function startCam() {
     const activeId = stream.getVideoTracks()[0].getSettings().deviceId;
     await listCams();
     if (activeId) camSel.value = activeId;
+    await listMics();
+    await startAudio();
   } catch (e) {
     console.error(e);
   }
@@ -80,6 +91,93 @@ setInterval(() => {
 document.getElementById('reload').onclick = async () => { await listCams(); await startCam(); };
 document.getElementById('pagereload').onclick = () => { location.reload(); };
 (async () => { await listCams(); await startCam(); })();
+
+// ---------- audio (game sound from the capture device's USB audio input) ----------
+// The MS2109 dongle exposes the HDMI audio as a USB audio input. We capture it
+// with voice processing OFF and merge its track into the video element, so the
+// page plays the game sound and tab recordings include it.
+let audioOn = true;
+let audioStream = null;
+let actx = null, analyser = null;
+async function listMics() {
+  const devs = await navigator.mediaDevices.enumerateDevices();
+  const mics = devs.filter(d => d.kind === 'audioinput');
+  const cur = micSel.value;
+  micSel.innerHTML = '';
+  mics.forEach((c, i) => {
+    const o = document.createElement('option');
+    o.value = c.deviceId;
+    o.textContent = c.label || ('audio ' + i);
+    micSel.appendChild(o);
+  });
+  const usb = mics.find(c => /usb/i.test(c.label));
+  if (usb) micSel.value = usb.deviceId;
+  else if (cur && mics.some(c => c.deviceId === cur)) micSel.value = cur;
+  return mics;
+}
+function attachAudio() {
+  if (!audioStream) return;
+  const tracks = [];
+  if (v.srcObject) tracks.push(...v.srcObject.getVideoTracks());
+  tracks.push(...audioStream.getAudioTracks());
+  v.srcObject = new MediaStream(tracks);
+  v.muted = !audioOn;
+  v.volume = 1.0;
+  const p = v.play();
+  if (p) p.catch(() => {});
+}
+function startMeter() {
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = actx.createMediaStreamSource(audioStream);
+    analyser = actx.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+  } catch (e) {}
+}
+async function startAudio() {
+  try {
+    const id = micSel.value;
+    if (!id) return;
+    if (audioStream) { audioStream.getTracks().forEach(t => t.stop()); audioStream = null; }
+    audioStream = await navigator.mediaDevices.getUserMedia({
+      audio: { deviceId: { exact: id }, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      video: false
+    });
+    await listMics();
+    if ([...micSel.options].some(o => o.value === id)) micSel.value = id;
+    attachAudio();
+    startMeter();
+  } catch (e) {
+    console.error(e);
+  }
+}
+setInterval(() => {
+  if (!analyser) { lvlEl.style.width = '0%'; return; }
+  const data = new Uint8Array(analyser.fftSize);
+  analyser.getByteTimeDomainData(data);
+  let sum = 0;
+  for (let i = 0; i < data.length; i++) { const d = (data[i] - 128) / 128; sum += d * d; }
+  const rms = Math.sqrt(sum / data.length);
+  lvlEl.style.width = Math.min(100, Math.round(rms * 300)) + '%';
+}, 200);
+function ensurePlay() {
+  if (actx && actx.state === 'suspended') actx.resume();
+  if (audioOn && v.srcObject) {
+    v.muted = false;
+    const p = v.play();
+    if (p) p.catch(() => {});
+  }
+}
+window.addEventListener('pointerdown', ensurePlay);
+window.addEventListener('keydown', ensurePlay, true);
+abtn.onclick = () => {
+  audioOn = !audioOn;
+  v.muted = !audioOn;
+  abtn.textContent = audioOn ? '音声: ON' : '音声: OFF';
+  if (audioOn) ensurePlay();
+};
+micSel.onchange = () => { startAudio(); };
 
 // ---------- websocket ----------
 let ws = null;
