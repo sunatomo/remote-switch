@@ -22,6 +22,7 @@
   <label class="st">カメラ: <select id="cam"></select></label>
   <span class="st" id="res"></span>
   <button id="reload">カメラ再読込</button>
+  <button id="pagereload">ページ再読み込み</button>
   <span class="st">最後の入力: <span id="last">-</span></span>
 </div>
 <video id="v" autoplay playsinline muted></video>
@@ -74,6 +75,7 @@ setInterval(() => {
   if (v.videoWidth) resEl.textContent = v.videoWidth + 'x' + v.videoHeight;
 }, 1000);
 document.getElementById('reload').onclick = async () => { await listCams(); await startCam(); };
+document.getElementById('pagereload').onclick = () => { location.reload(); };
 (async () => { await listCams(); await startCam(); })();
 
 // ---------- websocket ----------
