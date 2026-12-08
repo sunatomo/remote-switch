@@ -13,6 +13,9 @@ Browser -> server messages (JSON text):
   {"t":"press","b":"A"}                 tap a button (nxbt.Buttons name)
   {"t":"hold","b":"X","sec":1.2}        hold a button for sec seconds
                                         (e.g. Queen's Blood pass is hold-X)
+  {"t":"down","b":"X"}                  latch a button down (toggle mode);
+                                        the worker keeps re-pressing it
+  {"t":"up","b":"X"}                    release a latched button
   {"t":"stick","s":"L","x":50,"y":-50}  hold a stick tilt (a repeater in the
                                         worker keeps re-issuing the tilt)
   {"t":"center","s":"L"}                release the stick to center
@@ -125,6 +128,10 @@ def handle_message(text):
     t = m.get("t")
     if t == "press":
         cmd_q.put(("press", str(m.get("b", ""))))
+    elif t == "down":
+        cmd_q.put(("down", str(m.get("b", ""))))
+    elif t == "up":
+        cmd_q.put(("up", str(m.get("b", ""))))
     elif t == "hold":
         try:
             sec = max(0.2, min(3.0, float(m.get("sec", 1.0))))
@@ -209,6 +216,8 @@ def nxbt_worker():
     broadcast({"type": "status", "connected": True})
 
     last_tilt = {"L": 0.0, "R": 0.0}
+    latched = set()
+    last_latch = 0.0
     while True:
         try:
             cmd = cmd_q.get(timeout=0.05)
@@ -229,6 +238,17 @@ def nxbt_worker():
                     print("HELD", name, sec, flush=True)
                 else:
                     print("UNKNOWN_BUTTON", name, flush=True)
+            elif cmd[0] == "down":
+                name = cmd[1]
+                if getattr(nxbt.Buttons, name, None) is not None:
+                    latched.add(name)
+                    print("LATCH_ON", name, sorted(latched), flush=True)
+                else:
+                    print("UNKNOWN_BUTTON", name, flush=True)
+            elif cmd[0] == "up":
+                name = cmd[1]
+                latched.discard(name)
+                print("LATCH_OFF", name, sorted(latched), flush=True)
             elif cmd[0] == "center":
                 stick = "L_STICK" if cmd[1] == "L" else "R_STICK"
                 try:
@@ -249,6 +269,15 @@ def nxbt_worker():
                 nx.tilt_stick(idx, stick, x, y, tilted=0.16, released=0.01,
                               block=False)
                 last_tilt[side] = now
+        if latched and now - last_latch >= 0.14:
+            btns = []
+            for name in sorted(latched):
+                b = getattr(nxbt.Buttons, name, None)
+                if b is not None:
+                    btns.append(b)
+            if btns:
+                nx.press_buttons(idx, btns, down=0.16, up=0.01, block=False)
+            last_latch = now
 
 
 def main():
