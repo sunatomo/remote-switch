@@ -11,6 +11,8 @@ NAT forward: host 127.0.0.1:8080 -> guest 8080).
 
 Browser -> server messages (JSON text):
   {"t":"press","b":"A"}                 tap a button (nxbt.Buttons name)
+  {"t":"hold","b":"X","sec":1.2}        hold a button for sec seconds
+                                        (e.g. Queen's Blood pass is hold-X)
   {"t":"stick","s":"L","x":50,"y":-50}  hold a stick tilt (a repeater in the
                                         worker keeps re-issuing the tilt)
   {"t":"center","s":"L"}                release the stick to center
@@ -123,6 +125,12 @@ def handle_message(text):
     t = m.get("t")
     if t == "press":
         cmd_q.put(("press", str(m.get("b", ""))))
+    elif t == "hold":
+        try:
+            sec = max(0.2, min(3.0, float(m.get("sec", 1.0))))
+        except Exception:
+            return
+        cmd_q.put(("hold", str(m.get("b", "")), sec))
     elif t == "stick":
         side = "R" if m.get("s") == "R" else "L"
         try:
@@ -210,6 +218,15 @@ def nxbt_worker():
                 if btn is not None:
                     nx.press_buttons(idx, [btn], down=0.1, up=0.05, block=True)
                     print("PRESSED", name, flush=True)
+                else:
+                    print("UNKNOWN_BUTTON", name, flush=True)
+            elif cmd[0] == "hold":
+                name, sec = cmd[1], cmd[2]
+                btn = getattr(nxbt.Buttons, name, None)
+                if btn is not None:
+                    nx.press_buttons(idx, [btn], down=sec, up=0.05,
+                                     block=True)
+                    print("HELD", name, sec, flush=True)
                 else:
                     print("UNKNOWN_BUTTON", name, flush=True)
             elif cmd[0] == "center":
