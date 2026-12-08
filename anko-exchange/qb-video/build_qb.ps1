@@ -8,7 +8,7 @@ function Sub($file, $a, $b) {
   return "drawtext=fontfile='$font':textfile='D\:/Captures/qb/subs/$file':fontsize=30:fontcolor=white:borderw=2:bordercolor=black:box=1:boxcolor=black@0.55:boxborderw=12:x=(w-text_w)/2:y=h-72:enable='between(t,$a,$b)'"
 }
 function Key($idx, $lbl) {
-  return "[$idx`:v]chromakey=0x01F92A:0.28:0.10,scale=300:300,format=yuva420p[$lbl]"
+  return "[$idx`:v]chromakey=0x01F92A:0.22:0.08,despill=type=green,scale=300:300,format=yuva420p[$lbl]"
 }
 Mark 'BUILD_START'
 $raw = 'https://raw.githubusercontent.com/sunatomo/remote-switch/anko-exchange/anko-exchange/qb-video'
