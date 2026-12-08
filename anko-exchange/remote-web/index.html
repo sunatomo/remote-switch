@@ -8,7 +8,7 @@
   #bar { padding:6px 10px; background:#1c1c1c; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
   #bar .st { font-size:13px; }
   .ok { color:#7dd87d; } .ng { color:#e88; }
-  video { width:100%; max-height:calc(100vh - 150px); background:#000; display:block; }
+  video { width:100%; height:calc(100vh - 170px); object-fit:contain; background:#000; display:block; }
   #keys { padding:8px 10px; font-size:13px; line-height:1.9; }
   #keys kbd { background:#333; border:1px solid #555; border-radius:3px; padding:0 5px; font-family:monospace; }
   #last { color:#ffd76a; font-family:monospace; }
@@ -20,6 +20,7 @@
   <span class="st">WS: <span id="ws" class="ng">未接続</span></span>
   <span class="st">コントローラ: <span id="pad" class="ng">未接続</span></span>
   <label class="st">カメラ: <select id="cam"></select></label>
+  <span class="st" id="res"></span>
   <button id="reload">カメラ再読込</button>
   <span class="st">最後の入力: <span id="last">-</span></span>
 </div>
@@ -54,13 +55,23 @@ async function listCams() {
 async function startCam() {
   try {
     const id = camSel.value;
-    const constraints = { video: id ? { deviceId: { exact: id } } : true, audio: false };
-    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    const video = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+    if (id) video.deviceId = { exact: id };
+    const stream = await navigator.mediaDevices.getUserMedia({ video: video, audio: false });
     v.srcObject = stream;
+    // Labels become available only after the permission grant; refresh the list
+    // so the USB Video device can be identified by name.
+    const activeId = stream.getVideoTracks()[0].getSettings().deviceId;
+    await listCams();
+    if (activeId) camSel.value = activeId;
   } catch (e) {
     console.error(e);
   }
 }
+const resEl = document.getElementById('res');
+setInterval(() => {
+  if (v.videoWidth) resEl.textContent = v.videoWidth + 'x' + v.videoHeight;
+}, 1000);
 document.getElementById('reload').onclick = async () => { await listCams(); await startCam(); };
 (async () => { await listCams(); await startCam(); })();
 
