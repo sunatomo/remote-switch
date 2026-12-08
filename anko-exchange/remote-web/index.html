@@ -24,6 +24,7 @@
   <label class="st">カメラ: <select id="cam"></select></label>
   <label class="st">音声: <select id="mic"></select></label>
   <button id="abtn">音声: ON</button>
+  <span class="st" id="astat"></span>
   <span class="st">音量 <span id="lvlwrap"><span id="lvl"></span></span></span>
   <span class="st" id="res"></span>
   <button id="reload">カメラ再読込</button>
@@ -46,6 +47,7 @@ const v = document.getElementById('v');
 const camSel = document.getElementById('cam');
 const micSel = document.getElementById('mic');
 const abtn = document.getElementById('abtn');
+const astatEl = document.getElementById('astat');
 const lvlEl = document.getElementById('lvl');
 const wsEl = document.getElementById('ws');
 const padEl = document.getElementById('pad');
@@ -138,17 +140,20 @@ function startMeter() {
 async function startAudio() {
   try {
     const id = micSel.value;
-    if (!id) return;
+    if (!id) { astatEl.textContent = '音声デバイスなし'; return; }
     if (audioStream) { audioStream.getTracks().forEach(t => t.stop()); audioStream = null; }
     audioStream = await navigator.mediaDevices.getUserMedia({
       audio: { deviceId: { exact: id }, echoCancellation: false, noiseSuppression: false, autoGainControl: false },
       video: false
     });
+    const tr = audioStream.getAudioTracks()[0];
+    astatEl.textContent = '音声OK: ' + (tr && tr.label ? tr.label : '不明');
     await listMics();
     if ([...micSel.options].some(o => o.value === id)) micSel.value = id;
     attachAudio();
     startMeter();
   } catch (e) {
+    astatEl.textContent = '音声エラー: ' + (e && e.name ? e.name : e);
     console.error(e);
   }
 }
@@ -175,7 +180,7 @@ abtn.onclick = () => {
   audioOn = !audioOn;
   v.muted = !audioOn;
   abtn.textContent = audioOn ? '音声: ON' : '音声: OFF';
-  if (audioOn) ensurePlay();
+  if (audioOn) { startAudio(); ensurePlay(); }
 };
 micSel.onchange = () => { startAudio(); };
 
