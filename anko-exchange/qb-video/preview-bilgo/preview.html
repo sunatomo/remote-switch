@@ -21,6 +21,16 @@ animation: sway 3.4s ease-in-out infinite;}
 background:rgba(0,0,0,0.45); text-align:center; pointer-events:none; }
 #titleCard .t1 { font-size:44px; font-weight:bold; color:#fff; text-shadow:3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
 #titleCard .t2 { font-size:30px; font-weight:bold; color:#ffd94d; margin-top:14px; text-shadow:2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
+#fw { position:absolute; inset:0; width:100%; height:100%; display:none; }
+#titleCard .frame { display:none; }
+#titleCard.ending { background:rgba(0,0,0,0.32); }
+#titleCard.ending .frame { display:block; position:absolute; inset:14px; border:3px solid #37e0e6; border-radius:14px; box-shadow:0 0 22px #37e0e6, inset 0 0 18px rgba(55,224,230,.55); pointer-events:none; }
+#titleCard.ending .frame::after { content:""; position:absolute; inset:5px; border:2px solid rgba(255,201,60,.85); border-radius:10px; }
+#titleCard.ending .t1 { font-size:54px; letter-spacing:2px; background:linear-gradient(180deg,#fff6c9 0%,#ffd94d 45%,#ff9d2e 78%,#ffe98a 100%); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-stroke:2px #7a2d00; filter:drop-shadow(3px 3px 0 rgba(90,20,0,.85)); position:relative; }
+#titleCard.ending .t2 { font-size:34px; color:#ffe98a; text-shadow:2px 2px 0 #000, 0 0 16px rgba(255,180,40,.9); position:relative; }
+#titleCard .deco span { position:absolute; animation:confettiFloat linear infinite; pointer-events:none; }
+@keyframes confettiFloat { 0% { transform:translateY(12px) rotate(0deg); opacity:0; } 15% { opacity:1; } 85% { opacity:1; } 100% { transform:translateY(-48px) rotate(300deg); opacity:0; } }
+#sub.endingSub { border:2px solid #37e0e6; box-shadow:0 0 14px rgba(55,224,230,.8); background:rgba(0,24,44,.78); border-radius:8px; }
 #sub { position:absolute; left:50%; transform:translateX(-50%); bottom:24px; max-width:86%;
 font-family:"Yu Gothic",sans-serif; font-weight:bold; font-size:30px; color:#fff; text-align:center;
 background:rgba(0,0,0,0.55); border:2px solid rgba(0,0,0,0.0); padding:6px 14px; border-radius:4px;
@@ -41,7 +51,7 @@ button { cursor:pointer;}
 <div id="stage">
 <video id="vid" src="base.mp4" controls preload="metadata"></video>
 <div id="exprWrap"><img id="expr" alt=""></div>
-<div id="titleCard"><div class="t1"></div><div class="t2"></div></div>
+<div id="titleCard"><canvas id="fw"></canvas><div class="frame"></div><div class="deco"></div><div class="t1"></div><div class="t2"></div></div>
 <div id="sub"></div>
 </div>
 <div class="controls">
@@ -157,7 +167,7 @@ let LINES = [
  {id:"g66", t:1358, dur:4.2, expr:"02", exprName:"喜", filler:true, ev:"【つなぎ】集計でリード確信", audio:"narration/g66_tally2.mp3", text:"上段取った！中段も取った！…勝ったんじゃない！？"},
 {id:"b15", t:1364, dur:3.4, expr:"02", exprName:"喜", ev:"結果画面 WIN 13-8", audio:"narration/b15_result.mp3", text:"やったー！ビルゴに13対8で勝利！"},
  {id:"g68", t:1390, dur:7.4, expr:"05", exprName:"楽", filler:true, ev:"【つなぎ】ビルゴへの約束", audio:"narration/g68_to-bilgo.mp3", text:"逆転勝ちだね。諦めなくてよかった…。さて、約束どおりカードの行方を聞かせてもらおう。"},
-{id:"b16", t:1423, dur:5.5, expr:"09", exprName:"びっくり", ev:"試合後の会話", audio:"narration/b16_sold.mp3", text:"えっ、盗んだカード、もう売っちゃったの…！？相手は街の外のカードショップ、トゥロッコだって。"},
+{id:"b16", t:1423, dur:5.5, expr:"09", exprName:"びっくり", ev:"試合後の会話", audio:"narration/b16_sold.mp3", text:"えっ、盗んだカード、もう売っちゃったの…！？相手は街の外のカードショップ、トゥロンだって。"},
 ];
 const vid = document.getElementById('vid');
 const nar = document.getElementById('nar');
@@ -217,9 +227,9 @@ const CARDS = {
 prologue: { audio:"narration/b00_intro.mp3", t1:"Museにゲームさせてみた", t2:"クイーンズ・ブラッド vs ビルゴ",
 exprStart:"01", switchAt:9.0, exprAfter:"05",
 segs:[[0,2.0,"どうも、AIのあんこです！"],[2.0,3.5,"あんこが遠隔操作でゲームに挑戦するシリーズ、"],[5.5,3.5,"今回はFF7リバースのクイーンズ・ブラッド。"],[9.0,5.5,"前回ヴァルに勝って、盗まれたカードの手がかりはタワーの案内人、ビルゴ。"],[14.5,3.3,"今日はそのビルゴと対決だよ。いってみよう！"]] },
-epilogue: { audio:"narration/b17_ending.mp3", t1:"おしまい", t2:"次回：トゥロッコのカードショップへ",
+epilogue: { audio:"narration/b17_ending.mp3", t1:"ご視聴ありがとうございました！", t2:"次回：いざ、カードショップへ！",
 exprStart:"02", switchAt:18.3, exprAfter:"05",
-segs:[[0,4.8,"というわけで、クイーンズ・ブラッド、ビルゴ戦は13対8で勝利！"],[4.8,6.2,"下段を大きく落として一時は負けてたけど、上段を取り返して逆転できたのが勝因だね。"],[11.0,4.4,"でも、カードはもうトゥロッコって男の手に渡ってるみたい。"],[15.4,2.9,"次回は街の外のカードショップへ行くよ。"],[18.3,2.3,"最後まで見てくれてありがとう！"],[20.6,4.7,"面白かったら、高評価とチャンネル登録、よろしくお願いします。"],[25.3,2.7,"また次の動画で会おうね、バイバイ！"]] }
+segs:[[0,4.8,"というわけで、クイーンズ・ブラッド、ビルゴ戦は13対8で勝利！"],[4.8,6.2,"下段を大きく落として一時は負けてたけど、上段を取り返して逆転できたのが勝因だね。"],[11.0,4.4,"でも、カードはもうトゥロンって男の手に渡ってるみたい。"],[15.4,2.9,"次回は街の外のカードショップへ行くよ。"],[18.3,2.3,"最後まで見てくれてありがとう！"],[20.6,4.7,"面白かったら、高評価とチャンネル登録、よろしくお願いします。"],[25.3,2.7,"また次の動画で会おうね、バイバイ！"]] }
 };
 let cardSwitched = false;
 function setExpr(code){
@@ -236,6 +246,8 @@ if(kind==='prologue'){ try{ vid.currentTime = 0; }catch(e){} }
 titleCard.querySelector('.t1').textContent = C.t1;
 titleCard.querySelector('.t2').textContent = C.t2;
 titleCard.style.display = 'flex';
+if(kind==='epilogue'){ titleCard.classList.add('ending'); subDiv.classList.add('endingSub'); startFireworks(); }
+else { titleCard.classList.remove('ending'); subDiv.classList.remove('endingSub'); }
 setExpr(C.exprStart);
 nar.src = C.audio; nar.currentTime = 0;
 nar.play().catch(()=>{});
@@ -243,6 +255,61 @@ nar.play().catch(()=>{});
 function endCard(){
 titleCard.style.display = 'none';
 subDiv.style.display = 'none';
+titleCard.classList.remove('ending');
+subDiv.classList.remove('endingSub');
+stopFireworks();
+}
+const fw = document.getElementById('fw');
+const fx = fw.getContext('2d');
+let fwRun = false, fwParts = [], fwRockets = [], fwLast = 0, fwLaunchAt = 0;
+const FW_COLORS = ['#ffd94d','#ff7eb6','#37e0e6','#ffffff','#9dff57','#ff9d2e'];
+function fwLaunch(now){
+const W = fw.width, H = fw.height;
+fwRockets.push({ x: W*(0.12+Math.random()*0.76), y: H+6, vy: -(H*0.011+Math.random()*H*0.004), ty: H*(0.14+Math.random()*0.3), color: FW_COLORS[Math.floor(Math.random()*FW_COLORS.length)] });
+fwLaunchAt = now + 550 + Math.random()*650;
+}
+function fwExplode(r){
+for(let i=0;i<64;i++){
+const a = Math.random()*Math.PI*2, sp = 1+Math.random()*3.6;
+fwParts.push({ x:r.x, y:r.y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:1, decay:0.008+Math.random()*0.012, color:r.color, size:1.6+Math.random()*1.8 });
+}
+}
+function fwTick(now){
+if(!fwRun) return;
+const W = fw.width, H = fw.height;
+fx.clearRect(0,0,W,H);
+if(now>=fwLaunchAt) fwLaunch(now);
+fwRockets = fwRockets.filter(r=>r.y>r.ty && r.vy<0 || false);
+for(const r of [...fwRockets]){ r.y += r.vy; r.vy += 0.045; fx.fillStyle = r.color; fx.fillRect(r.x-1.5, r.y-1.5, 3, 3); if(r.y<=r.ty || r.vy>=-0.5){ fwExplode(r); fwRockets.splice(fwRockets.indexOf(r),1); } }
+fwParts = fwParts.filter(p=>p.life>0);
+for(const p of fwParts){ p.x+=p.vx; p.y+=p.vy; p.vy+=0.03; p.vx*=0.985; p.vy*=0.99; p.life-=p.decay; fx.globalAlpha = Math.max(p.life,0); fx.fillStyle = p.color; fx.beginPath(); fx.arc(p.x,p.y,p.size,0,Math.PI*2); fx.fill(); }
+fx.globalAlpha = 1;
+requestAnimationFrame(fwTick);
+}
+function startFireworks(){
+fw.width = titleCard.clientWidth; fw.height = titleCard.clientHeight;
+fw.style.display = 'block';
+fwParts = []; fwRockets = []; fwLaunchAt = 0; fwRun = true;
+const deco = titleCard.querySelector('.deco');
+deco.innerHTML = '';
+const chars = ['★','✦','◆','●','★','✦'];
+for(let i=0;i<26;i++){
+const s = document.createElement('span');
+s.textContent = chars[i%chars.length];
+s.style.left = (4+Math.random()*92)+'%';
+s.style.top = (8+Math.random()*80)+'%';
+s.style.fontSize = (12+Math.random()*16)+'px';
+s.style.color = FW_COLORS[i%FW_COLORS.length];
+s.style.animationDuration = (2.4+Math.random()*2.2)+'s';
+s.style.animationDelay = (Math.random()*1.8)+'s';
+deco.appendChild(s);
+}
+requestAnimationFrame(fwTick);
+}
+function stopFireworks(){
+fwRun = false;
+fw.style.display = 'none';
+titleCard.querySelector('.deco').innerHTML = '';
 }
 nar.addEventListener('timeupdate', ()=>{
 if(phase!=='prologue' && phase!=='epilogue') return;
