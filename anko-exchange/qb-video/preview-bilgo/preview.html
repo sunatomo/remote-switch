@@ -26,7 +26,8 @@ background:rgba(0,0,0,0.45); text-align:center; pointer-events:none; }
 #titleCard.ending { background:rgba(0,0,0,0.32); }
 #titleCard.ending .frame { display:block; position:absolute; inset:14px; border:3px solid #37e0e6; border-radius:14px; box-shadow:0 0 22px #37e0e6, inset 0 0 18px rgba(55,224,230,.55); pointer-events:none; }
 #titleCard.ending .frame::after { content:""; position:absolute; inset:5px; border:2px solid rgba(255,201,60,.85); border-radius:10px; }
-#titleCard.ending .t1 { font-size:54px; letter-spacing:2px; background:linear-gradient(180deg,#fff6c9 0%,#ffd94d 45%,#ff9d2e 78%,#ffe98a 100%); -webkit-background-clip:text; background-clip:text; color:transparent; -webkit-text-stroke:2px #7a2d00; filter:drop-shadow(3px 3px 0 rgba(90,20,0,.85)); position:relative; }
+#titleCard.ending .t1 { font-size:56px; letter-spacing:2px; background:linear-gradient(180deg,#fffde8 0%,#ffef8a 35%,#ffd94d 62%,#ffb62e 85%,#fff3a0 100%); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(3px 3px 0 rgba(90,20,0,.55)); position:relative; }
+#titleCard.ending .t1::before { content:attr(data-text); position:absolute; left:0; top:0; width:100%; z-index:-1; color:#8a2f00; -webkit-text-stroke:9px #8a2f00; }
 #titleCard.ending .t2 { font-size:34px; color:#ffe98a; text-shadow:2px 2px 0 #000, 0 0 16px rgba(255,180,40,.9); position:relative; }
 #titleCard .deco span { position:absolute; animation:confettiFloat linear infinite; pointer-events:none; }
 @keyframes confettiFloat { 0% { transform:translateY(12px) rotate(0deg); opacity:0; } 15% { opacity:1; } 85% { opacity:1; } 100% { transform:translateY(-48px) rotate(300deg); opacity:0; } }
@@ -243,7 +244,7 @@ const C = CARDS[kind];
 phase = kind; cardSwitched = false;
 vid.pause();
 if(kind==='prologue'){ try{ vid.currentTime = 0; }catch(e){} }
-titleCard.querySelector('.t1').textContent = C.t1;
+const t1el = titleCard.querySelector('.t1'); t1el.textContent = C.t1; t1el.setAttribute('data-text', C.t1);
 titleCard.querySelector('.t2').textContent = C.t2;
 titleCard.style.display = 'flex';
 if(kind==='epilogue'){ titleCard.classList.add('ending'); subDiv.classList.add('endingSub'); startFireworks(); }
