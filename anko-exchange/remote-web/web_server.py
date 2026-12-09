@@ -19,11 +19,20 @@ Browser -> server messages (JSON text):
   {"t":"stick","s":"L","x":50,"y":-50}  hold a stick tilt (a repeater in the
                                         worker keeps re-issuing the tilt)
   {"t":"center","s":"L"}                release the stick to center
+  {"t":"session_start","label":"ff7"}   start a new input-log session file
+  {"t":"session_end"}                   close the current session file
 Server -> browser:
   {"type":"status","connected":true/false}
+
+Input logging: every controller input is appended to a per-session file in
+./logs/ as "[elapsed_seconds] description", elapsed measured from the
+session start. Sessions are started/ended explicitly (anko decides);
+if input arrives with no session open, one labelled "auto" is opened so
+nothing is lost (also on controller connect).
 """
 
 import base64
+import datetime
 import hashlib
 import json
 import os
@@ -47,6 +56,86 @@ state = {"connected": False}
 cmd_q = queue.Queue()
 stick_state = {"L": (0, 0), "R": (0, 0)}
 stick_lock = threading.Lock()
+
+# ---------------- session input logging ----------------
+LOG_DIR = os.path.join(HERE, "logs")
+JST = datetime.timezone(datetime.timedelta(hours=9))
+log_lock = threading.Lock()
+session = {"file": None, "path": None, "start_mono": 0.0, "count": 0,
+           "label": ""}
+
+
+def _log_write(text):
+    f = session["file"]
+    if f is None:
+        return
+    try:
+        f.write(text + "\n")
+        f.flush()
+    except Exception:
+        pass
+
+
+def _end_session_locked():
+    if session["file"] is None:
+        return
+    elapsed = time.monotonic() - session["start_mono"]
+    _log_write("# session end: duration=%.1fs inputs=%d"
+               % (elapsed, session["count"]))
+    try:
+        session["file"].close()
+    except Exception:
+        pass
+    print("SESSION_END", session["path"], flush=True)
+    session["file"] = None
+    session["path"] = None
+
+
+def _start_session_locked(label=""):
+    if session["file"] is not None:
+        _end_session_locked()
+    os.makedirs(LOG_DIR, exist_ok=True)
+    now = datetime.datetime.now(JST)
+    safe = "".join(c for c in label if c.isalnum() or c in "-_")[:40]
+    name = "session_" + now.strftime("%Y%m%d-%H%M%S") \
+        + ("_" + safe if safe else "") + ".log"
+    path = os.path.join(LOG_DIR, name)
+    session["file"] = open(path, "a", encoding="utf-8")
+    session["path"] = path
+    session["start_mono"] = time.monotonic()
+    session["count"] = 0
+    session["label"] = label
+    _log_write("# session start: %s JST label=%s"
+               % (now.strftime("%Y-%m-%d %H:%M:%S"), label or "-"))
+    print("SESSION_START", path, flush=True)
+
+
+def start_session(label=""):
+    with log_lock:
+        _start_session_locked(label)
+
+
+def end_session():
+    with log_lock:
+        _end_session_locked()
+
+
+def log_input(desc):
+    with log_lock:
+        if session["file"] is None:
+            _start_session_locked("auto")
+        elapsed = time.monotonic() - session["start_mono"]
+        session["count"] += 1
+        _log_write("[%9.2f] %s" % (elapsed, desc))
+
+
+def log_event(desc):
+    with log_lock:
+        if session["file"] is None:
+            return
+        elapsed = time.monotonic() - session["start_mono"]
+        _log_write("[%9.2f] %s" % (elapsed, desc))
+
 
 
 def broadcast(obj):
@@ -127,16 +216,20 @@ def handle_message(text):
         return
     t = m.get("t")
     if t == "press":
+        log_input("press %s" % str(m.get("b", "")))
         cmd_q.put(("press", str(m.get("b", ""))))
     elif t == "down":
+        log_input("down %s" % str(m.get("b", "")))
         cmd_q.put(("down", str(m.get("b", ""))))
     elif t == "up":
+        log_input("up %s" % str(m.get("b", "")))
         cmd_q.put(("up", str(m.get("b", ""))))
     elif t == "hold":
         try:
             sec = max(0.2, min(3.0, float(m.get("sec", 1.0))))
         except Exception:
             return
+        log_input("hold %s %.2f" % (str(m.get("b", "")), sec))
         cmd_q.put(("hold", str(m.get("b", "")), sec))
     elif t == "stick":
         side = "R" if m.get("s") == "R" else "L"
@@ -145,13 +238,19 @@ def handle_message(text):
             y = max(-100, min(100, int(m.get("y", 0))))
         except Exception:
             return
+        log_input("stick %s x=%d y=%d" % (side, x, y))
         with stick_lock:
             stick_state[side] = (x, y)
     elif t == "center":
         side = "R" if m.get("s") == "R" else "L"
+        log_input("center %s" % side)
         with stick_lock:
             stick_state[side] = (0, 0)
         cmd_q.put(("center", side))
+    elif t == "session_start":
+        start_session(str(m.get("label", "")))
+    elif t == "session_end":
+        end_session()
 
 
 # ---------------- http ----------------
@@ -214,6 +313,10 @@ def nxbt_worker():
     state["connected"] = True
     print("CONNECTED", flush=True)
     broadcast({"type": "status", "connected": True})
+    with log_lock:
+        if session["file"] is None:
+            _start_session_locked("auto")
+    log_event("# controller connected")
 
     last_tilt = {"L": 0.0, "R": 0.0}
     latched = set()
