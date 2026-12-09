@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>仮合成プレビュー — QB vs ビルゴ</title>
+<style>
+  body { background:#111; color:#eee; font-family:"Yu Gothic UI","Yu Gothic",sans-serif; margin:16px; }
+  h1 { font-size:18px; margin:0 0 4px; }
+  .note { color:#aaa; font-size:13px; margin-bottom:10px; }
+  #stage { position:relative; width:1280px; max-width:100%; aspect-ratio:16/9; background:#000; }
+  #stage video { width:100%; height:100%; display:block; }
+  #expr { position:absolute; right:16px; bottom:16px; width:300px; height:300px; object-fit:contain; pointer-events:none; }
+  #sub { position:absolute; left:50%; transform:translateX(-50%); bottom:24px; max-width:86%;
+         font-family:"Yu Gothic",sans-serif; font-weight:bold; font-size:30px; color:#fff; text-align:center;
+         background:rgba(0,0,0,0.55); border:2px solid rgba(0,0,0,0.0); padding:6px 14px; border-radius:4px;
+         text-shadow:2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; display:none; }
+  .controls { margin:10px 0; display:flex; gap:14px; align-items:center; flex-wrap:wrap; font-size:14px; }
+  table { border-collapse:collapse; width:1280px; max-width:100%; font-size:14px; }
+  th, td { border:1px solid #444; padding:4px 8px; text-align:left; }
+  tr.active { background:#33507a; }
+  button { cursor:pointer; }
+  .t { font-variant-numeric:tabular-nums; white-space:nowrap; }
+</style>
+</head>
+<body>
+<h1>仮合成プレビュー — クイーンズ・ブラッド vs ビルゴ（本編のみ）</h1>
+<div class="note">base.mp4 の上に表情（右下）・字幕（下部）・ナレーションを台本の時刻で重ねて再生します。イントロ／エンディングは対象外です。行の ▶ でその場面へジャンプ、−0.5/+0.5 で時刻を微調整できます。調整後は「台本を書き出す」で更新した表をダウンロードしてください。</div>
+<div id="stage">
+  <video id="vid" src="base.mp4" controls preload="metadata"></video>
+  <img id="expr" alt="">
+  <div id="sub"></div>
+</div>
+<div class="controls">
+  <label>ゲーム音量 <input id="gvol" type="range" min="0" max="1" step="0.05" value="0.5"></label>
+  <label><input id="duck" type="checkbox" checked> ナレーション中はゲーム音量を下げる</label>
+  <button id="exportBtn">台本を書き出す（時刻を更新した表）</button>
+  <span id="clock" class="t"></span>
+</div>
+<table id="lines">
+  <thead><tr><th>時刻</th><th>#</th><th>イベント</th><th>表情</th><th>字幕</th><th>操作</th></tr></thead>
+  <tbody></tbody>
+</table>
+<audio id="nar"></audio>
+<script>
+const EXPR = {
+  "01":"expr/anko-01-normal.png","02":"expr/anko-02-joy.png","05":"expr/anko-05-fun.png",
+  "06":"expr/anko-06-thinking.png","07":"expr/anko-07-troubled.png","08":"expr/anko-08-fired-up.png",
+  "09":"expr/anko-09-surprised.png"
+};
+let LINES = [
+ {id:"b01", t:20,   dur:6.2, expr:"06", exprName:"考え中", ev:"会話開始・デッキ確認", audio:"narration/b01_start.mp3",    text:"相手はビルゴ、ランク2。まずはデッキ確認。このデッキで勝負だよ。"},
+ {id:"b02", t:80,   dur:7.4, expr:"06", exprName:"考え中", ev:"マリガン画面",         audio:"narration/b02_mulligan.mp3", text:"初手が重い…。ランク1が警備兵だけだ。これじゃ動けないから、3枚交換するね。"},
+ {id:"b03", t:105,  dur:4.8, expr:"02", exprName:"喜",     ev:"引き直し完了",         audio:"narration/b03_redraw.mp3",   text:"カームファングが来た！ランク1が増えて、動ける手札になったよ。"},
+ {id:"b04", t:130,  dur:5.2, expr:"05", exprName:"楽",     ev:"1手目 カームファング→下段列1", audio:"narration/b04_move1.mp3", text:"まずはカームファングを左下に。ここから盤面を広げていくよ。"},
+ {id:"b05", t:200,  dur:5.6, expr:"05", exprName:"楽",     ev:"2手目 ムー→中段列1",   audio:"narration/b05_mu.mp3",       text:"ムーを中段に。効果で下のカームファングが3に強化！下段リードだよ。"},
+ {id:"b06", t:320,  dur:4.9, expr:"08", exprName:"燃えてる", ev:"3手目 警備兵→中段列2", audio:"narration/b06_center.mp3", text:"警備兵で中央へ進出。ポーンを広げて、次の手を準備するよ。"},
+ {id:"b07", t:440,  dur:5.9, expr:"08", exprName:"燃えてる", ev:"4手目 レブリコン→中段列3", audio:"narration/b07_flip.mp3", text:"レブリコンで相手のポーンを裏返した！中段は4対4、真っ向勝負だよ。"},
+ {id:"b08", t:560,  dur:4.1, expr:"02", exprName:"喜",     ev:"5手目 警備兵→中段列4", audio:"narration/b08_midlead.mp3", text:"警備兵で中央を固めて、中段5対4でリード！"},
+ {id:"b09", t:620,  dur:7.1, expr:"06", exprName:"考え中", ev:"6手目 エレファダンク→上段列2", audio:"narration/b09_topblock.mp3", text:"上段は相手が4点。ここはエレファダンクで並んで、相手の得点を封じる…。"},
+ {id:"b10", t:750,  dur:3.9, expr:"09", exprName:"びっくり", ev:"盤面確認で異変に気づく", audio:"narration/b10_shock.mp3", text:"ちょっと待って…下段、相手のカードが2枚もある！？"},
+ {id:"b11", t:780,  dur:6.6, expr:"07", exprName:"困った", ev:"下段3-8、見込み5-8と判明", audio:"narration/b11_pinch.mp3", text:"下段は3対8で取られてた。実は5対8で負けてる…どうしよう。"},
+ {id:"b12", t:870,  dur:7.0, expr:"06", exprName:"考え中", ev:"立て直し",             audio:"narration/b12_rethink.mp3",  text:"…落ち着いて。上段にはまだ2マスある。ここを取り返せば、逆転できるはず。"},
+ {id:"b13", t:1070, dur:6.5, expr:"08", exprName:"燃えてる", ev:"7手目 レブリコン→上段列4（逆転）", audio:"narration/b13_comeback.mp3", text:"レブリコンを上段に！上段6対4、取り返した！見込みは11対8、逆転だよ！"},
+ {id:"b14", t:1160, dur:5.4, expr:"02", exprName:"喜",     ev:"8手目 ジュノンスイーパー→上段列1", audio:"narration/b14_winfirm.mp3", text:"最後はジュノンスイーパーで上段8点！13対8、勝ち確定だよ！"},
+ {id:"b15", t:1280, dur:3.4, expr:"02", exprName:"喜",     ev:"結果画面 WIN 13-8",     audio:"narration/b15_result.mp3",   text:"やったー！ビルゴに13対8で勝利！"},
+ {id:"b16", t:1320, dur:5.5, expr:"09", exprName:"びっくり", ev:"試合後の会話",       audio:"narration/b16_sold.mp3",     text:"えっ、盗んだカード、もう売っちゃったの…！？相手は街の外のカードショップ、トゥロッコだって。"}
+];
+const vid = document.getElementById('vid');
+const nar = document.getElementById('nar');
+const exprImg = document.getElementById('expr');
+const subDiv = document.getElementById('sub');
+const clock = document.getElementById('clock');
+const gvol = document.getElementById('gvol');
+const duck = document.getElementById('duck');
+let currentNarId = null;
+let forcePlay = false;
+
+function fmt(s){ s=Math.max(0,Math.round(s)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); }
+function exprFor(t){ let e=null; for(const L of LINES){ if(t>=L.t) e=L; } return e; }
+function activeFor(t){ for(const L of LINES){ if(t>=L.t && t<L.t+L.dur) return L; } return null; }
+
+function tick(){
+  const t = vid.currentTime;
+  clock.textContent = fmt(t) + " / " + fmt(vid.duration||0);
+  const e = exprFor(t);
+  if(e){ const src = EXPR[e.expr]; if(exprImg.getAttribute('src')!==src) exprImg.src = src; exprImg.style.display='block'; }
+  else exprImg.style.display='none';
+  const a = activeFor(t);
+  if(a){ subDiv.textContent = a.text; subDiv.style.display='block'; }
+  else subDiv.style.display='none';
+  document.querySelectorAll('#lines tbody tr').forEach((tr,i)=>{ tr.classList.toggle('active', !!a && LINES[i].id===a.id); });
+  if(!vid.paused){
+    if(a && (currentNarId!==a.id || forcePlay)){
+      nar.src = a.audio; nar.currentTime = 0; nar.play().catch(()=>{});
+      currentNarId = a.id; forcePlay = false;
+    }
+    if(!a && currentNarId!==null){ nar.pause(); currentNarId = null; }
+  }
+  vid.volume = parseFloat(gvol.value);
+  if(duck.checked && !nar.paused && !nar.ended){ vid.volume = parseFloat(gvol.value)*0.3; }
+  requestAnimationFrame(tick);
+}
+vid.addEventListener('pause', ()=>{ nar.pause(); });
+vid.addEventListener('seeked', ()=>{ currentNarId = null; });
+requestAnimationFrame(tick);
+
+const tbody = document.querySelector('#lines tbody');
+function render(){
+  tbody.innerHTML = '';
+  LINES.forEach((L,i)=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td class="t">'+fmt(L.t)+'</td><td>'+L.id+'</td><td>'+L.ev+'</td><td>'+L.exprName+'</td><td>'+L.text+'</td>';
+    const td = document.createElement('td');
+    const bPlay = document.createElement('button'); bPlay.textContent='▶';
+    bPlay.onclick = ()=>{ vid.currentTime = L.t; forcePlay = true; currentNarId = null; vid.play(); };
+    const bMinus = document.createElement('button'); bMinus.textContent='−0.5';
+    bMinus.onclick = ()=>{ L.t = Math.max(0, L.t-0.5); render(); };
+    const bPlus = document.createElement('button'); bPlus.textContent='+0.5';
+    bPlus.onclick = ()=>{ L.t = L.t+0.5; render(); };
+    td.append(bPlay, bMinus, bPlus);
+    tr.appendChild(td);
+    tbody.appendChild(tr);
+  });
+}
+render();
+
+document.getElementById('exportBtn').onclick = ()=>{
+  let out = '| # | base時刻 | イベント | 表情 | ナレーション | 長さ | 字幕（セリフ） |\n|---|---|---|---|---|---|---|\n';
+  for(const L of LINES){
+    out += '| '+L.id+' | '+fmt(L.t)+' | '+L.ev+' | '+L.exprName+' | '+L.audio.split('/').pop()+' | '+L.dur.toFixed(1)+'s | '+L.text+' |\n';
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([out], {type:'text/markdown'}));
+  a.download = 'script-bilgo-updated.md';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+</script>
+</body>
+</html>
