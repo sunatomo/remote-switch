@@ -26,9 +26,17 @@ background:rgba(0,0,0,0.45); text-align:center; pointer-events:none; }
 #titleCard.ending { background:rgba(0,0,0,0.32); }
 #titleCard.ending .frame { display:block; position:absolute; inset:14px; border:3px solid #37e0e6; border-radius:14px; box-shadow:0 0 22px #37e0e6, inset 0 0 18px rgba(55,224,230,.55); pointer-events:none; }
 #titleCard.ending .frame::after { content:""; position:absolute; inset:5px; border:2px solid rgba(255,201,60,.85); border-radius:10px; }
-#titleCard.ending .t1 { font-size:56px; letter-spacing:2px; background:linear-gradient(180deg,#fffde8 0%,#ffef8a 35%,#ffd94d 62%,#ffb62e 85%,#fff3a0 100%); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(3px 3px 0 rgba(90,20,0,.55)); position:relative; }
-#titleCard.ending .t1::before { content:attr(data-text); position:absolute; left:0; top:0; width:100%; z-index:-1; color:#8a2f00; -webkit-text-stroke:9px #8a2f00; }
+#titleCard.ending .t1, #titleCard.prologue .t1 { letter-spacing:2px; background:linear-gradient(180deg,#fffde8 0%,#ffef8a 35%,#ffd94d 62%,#ffb62e 85%,#fff3a0 100%); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(3px 3px 0 rgba(90,20,0,.55)); position:relative; }
+#titleCard.ending .t1 { font-size:56px; }
+#titleCard.prologue .t1 { font-size:64px; }
+#titleCard.ending .t1::before, #titleCard.prologue .t1::before { content:attr(data-text); position:absolute; left:0; top:0; width:100%; z-index:-1; color:#8a2f00; -webkit-text-stroke:9px #8a2f00; }
 #titleCard.ending .t2 { font-size:34px; color:#ffe98a; text-shadow:2px 2px 0 #000, 0 0 16px rgba(255,180,40,.9); position:relative; }
+#titleCard.prologue { background:rgba(0,0,0,0.12); }
+#titleCard.prologue .t2 { background:linear-gradient(180deg,#e8483f,#c1271d); color:#fff; padding:8px 36px; border-radius:3px; box-shadow:0 3px 9px rgba(0,0,0,.45); position:relative; text-shadow:1px 1px 0 rgba(0,0,0,.35); }
+#titleCard.prologue .t2::before { content:""; position:absolute; left:-17px; top:7px; border-style:solid; border-width:13px 17px 13px 0; border-color:transparent #8f1d14 transparent transparent; }
+#titleCard.prologue .t2::after { content:""; position:absolute; right:-17px; top:7px; border-style:solid; border-width:13px 0 13px 17px; border-color:transparent transparent transparent #8f1d14; }
+#titleCard.prologue .deco span { animation-name:twinkle; }
+@keyframes twinkle { 0%,100% { transform:scale(.6) rotate(0deg); opacity:.35; } 50% { transform:scale(1.15) rotate(20deg); opacity:1; } }
 #titleCard .deco span { position:absolute; animation:confettiFloat linear infinite; pointer-events:none; }
 @keyframes confettiFloat { 0% { transform:translateY(12px) rotate(0deg); opacity:0; } 15% { opacity:1; } 85% { opacity:1; } 100% { transform:translateY(-48px) rotate(300deg); opacity:0; } }
 #sub.endingSub { border:2px solid #37e0e6; box-shadow:0 0 14px rgba(55,224,230,.8); background:rgba(0,24,44,.78); border-radius:8px; }
@@ -247,8 +255,9 @@ if(kind==='prologue'){ try{ vid.currentTime = 0; }catch(e){} }
 const t1el = titleCard.querySelector('.t1'); t1el.textContent = C.t1; t1el.setAttribute('data-text', C.t1);
 titleCard.querySelector('.t2').textContent = C.t2;
 titleCard.style.display = 'flex';
-if(kind==='epilogue'){ titleCard.classList.add('ending'); subDiv.classList.add('endingSub'); startFireworks(); }
-else { titleCard.classList.remove('ending'); subDiv.classList.remove('endingSub'); }
+if(kind==='epilogue'){ titleCard.classList.add('ending'); titleCard.classList.remove('prologue'); subDiv.classList.add('endingSub'); startFireworks(); }
+else if(kind==='prologue'){ titleCard.classList.add('prologue'); titleCard.classList.remove('ending'); subDiv.classList.remove('endingSub'); startSparkles(); }
+else { titleCard.classList.remove('ending'); titleCard.classList.remove('prologue'); subDiv.classList.remove('endingSub'); }
 setExpr(C.exprStart);
 nar.src = C.audio; nar.currentTime = 0;
 nar.play().catch(()=>{});
@@ -257,6 +266,7 @@ function endCard(){
 titleCard.style.display = 'none';
 subDiv.style.display = 'none';
 titleCard.classList.remove('ending');
+titleCard.classList.remove('prologue');
 subDiv.classList.remove('endingSub');
 stopFireworks();
 }
@@ -306,6 +316,23 @@ s.style.animationDelay = (Math.random()*1.8)+'s';
 deco.appendChild(s);
 }
 requestAnimationFrame(fwTick);
+}
+function startSparkles(){
+const deco = titleCard.querySelector('.deco');
+deco.innerHTML = '';
+const chars = ['★','✦','★','✦'];
+const cols = ['#ffd94d','#fff6c9','#ffffff','#ffef8a'];
+for(let i=0;i<16;i++){
+const s = document.createElement('span');
+s.textContent = chars[i%chars.length];
+s.style.left = (5+Math.random()*90)+'%';
+s.style.top = (6+Math.random()*42)+'%';
+s.style.fontSize = (14+Math.random()*18)+'px';
+s.style.color = cols[i%cols.length];
+s.style.animationDuration = (1.6+Math.random()*1.6)+'s';
+s.style.animationDelay = (Math.random()*1.2)+'s';
+deco.appendChild(s);
+}
 }
 function stopFireworks(){
 fwRun = false;
