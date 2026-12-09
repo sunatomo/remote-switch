@@ -45,6 +45,13 @@ if __name__ == '__main__':
         m = {'t': 'stick', 's': sys.argv[2], 'x': int(sys.argv[3]), 'y': int(sys.argv[4])}
     elif kind == 'center':
         m = {'t': 'center', 's': sys.argv[2]}
+    elif kind == 'session':
+        sub = sys.argv[2] if len(sys.argv) > 2 else 'start'
+        if sub == 'start':
+            label = sys.argv[3] if len(sys.argv) > 3 else ''
+            m = {'t': 'session_start', 'label': label}
+        else:
+            m = {'t': 'session_end'}
     else:
         m = json.loads(sys.argv[1])
     send_ws(json.dumps(m))
