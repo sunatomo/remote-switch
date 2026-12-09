@@ -12,7 +12,7 @@
   #keys { padding:8px 10px; font-size:13px; line-height:1.9; }
   #keys kbd { background:#333; border:1px solid #555; border-radius:3px; padding:0 5px; font-family:monospace; }
   #last { color:#ffd76a; font-family:monospace; }
-  select { background:#222; color:#ddd; }
+  select, input[type=text] { background:#222; color:#ddd; }
   #lvlwrap { display:inline-block; width:60px; height:8px; background:#333; vertical-align:middle; }
   #lvl { display:block; height:100%; width:0%; background:#7dd87d; }
 </style>
@@ -31,6 +31,10 @@
   <button id="pagereload">ページ再読み込み</button>
   <label class="st"><input type="checkbox" id="toggle"> トグルモード</label>
   <span class="st">保持中: <span id="latched">-</span></span>
+  <span class="st">レコード: <span id="rec" class="ng">停止中</span></span>
+  <input id="reclabel" type="text" placeholder="セッション名（任意）" size="14">
+  <button id="recstart">レコード開始</button>
+  <button id="recstop">レコード終了</button>
   <span class="st">最後の入力: <span id="last">-</span></span>
 </div>
 <video id="v" autoplay playsinline></video>
@@ -40,7 +44,8 @@
   十字: <kbd>T</kbd><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd> ／ <kbd>-</kbd>=マイナス <kbd>=</kbd>=プラス <kbd>Enter</kbd>=HOME ／ キャプチャ: <kbd>C</kbd> ／ スティック押し込み: <kbd>V</kbd>=L3 <kbd>N</kbd>=R3<br>
   ボタンを0.35秒以上押して離すと「長押し」入力も送られます（クイーンズ・ブラッドのパスなど）。<br>
   トグルモード: ボタン／スティックを1回押すと押しっぱなしになり、もう1回押すと離れます。モードを切ると全部離れます。<br>
-  音声はUSBキャプチャの音声入力から取り込みます（このページを録画すると音も入ります）。音が出ない時は「音声: ON」ボタンを押すか、画面を一度クリックしてください。
+  音声はUSBキャプチャの音声入力から取り込みます（このページを録画すると音も入ります）。音が出ない時は「音声: ON」ボタンを押すか、画面を一度クリックしてください。<br>
+  レコード開始／終了: コントローラ入力の履歴を、セッション開始からの経過秒数つきでVM上のファイル（logs/session_*.log）に保存します。セッション名は任意入力です。
 </div>
 <script>
 const v = document.getElementById('v');
@@ -220,6 +225,23 @@ function send(obj) {
   }
 }
 
+// ---------- session recording (input history log on the VM) ----------
+const recEl = document.getElementById('rec');
+const recLabelEl = document.getElementById('reclabel');
+let recording = false;
+function showRec() {
+  recEl.textContent = recording ? '記録中' : '停止中';
+  recEl.className = recording ? 'ok' : 'ng';
+}
+document.getElementById('recstart').onclick = () => {
+  send({ t: 'session_start', label: recLabelEl.value.trim() });
+  recording = true; showRec();
+};
+document.getElementById('recstop').onclick = () => {
+  send({ t: 'session_end' });
+  recording = false; showRec();
+};
+
 // ---------- keyboard ----------
 // Buttons: keydown (no auto-repeat) = one tap. Sticks: held keys are tracked and
 // the combined tilt is re-sent on every change; all released = back to center.
@@ -274,6 +296,7 @@ toggleEl.addEventListener('change', () => {
   if (!toggleMode) releaseAll();
 });
 window.addEventListener('keydown', (e) => {
+  if (e.target && e.target.id === 'reclabel') return;
   if (e.repeat) return;
   if (STICK_KEYS[e.code]) {
     const side = STICK_KEYS[e.code][0];
@@ -301,6 +324,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 window.addEventListener('keyup', (e) => {
+  if (e.target && e.target.id === 'reclabel') return;
   if (toggleMode) {
     if (BUTTONS[e.code] || STICK_KEYS[e.code]) e.preventDefault();
     return;
