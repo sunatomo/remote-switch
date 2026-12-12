@@ -34,12 +34,20 @@ function Invoke-Ocr([string]$path) {
     $result = Await-Op ($engine.RecognizeAsync($bitmap)) ([Windows.Media.Ocr.OcrResult])
     $lines = @()
     foreach ($line in $result.Lines) {
-        $w0 = $line.Words[0].BoundingRect
+        $words = @($line.Words)
+        if ($words.Count -eq 0) { continue }
+        $minX = [double]::MaxValue; $minY = [double]::MaxValue; $maxX = 0.0; $maxY = 0.0
+        foreach ($wd in $words) {
+            $r = $wd.BoundingRect
+            if ($r.X -lt $minX) { $minX = $r.X }
+            if ($r.Y -lt $minY) { $minY = $r.Y }
+            if (($r.X + $r.Width) -gt $maxX) { $maxX = $r.X + $r.Width }
+            if (($r.Y + $r.Height) -gt $maxY) { $maxY = $r.Y + $r.Height }
+        }
         $lines += [PSCustomObject]@{
             text = $line.Text
-            x = [int]$w0.X; y = [int]$w0.Y
-            w = [int]($line.Words[-1].BoundingRect.X + $line.Words[-1].BoundingRect.Width - $w0.X)
-            h = [int]$w0.Height
+            x = [int]$minX; y = [int]$minY
+            w = [int]($maxX - $minX); h = [int]($maxY - $minY)
         }
     }
     return $lines
