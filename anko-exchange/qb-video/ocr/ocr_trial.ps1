@@ -6,6 +6,7 @@ $dir = 'D:\Captures\qb2\ocr'
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 
 # WinRT type loading
+Add-Type -Path "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\System.Runtime.WindowsRuntime.dll"
 [Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime] | Out-Null
 [Windows.Storage.FileAccessMode, Windows.Storage, ContentType = WindowsRuntime] | Out-Null
 [Windows.Graphics.Imaging.BitmapDecoder, Windows.Graphics.Imaging, ContentType = WindowsRuntime] | Out-Null
