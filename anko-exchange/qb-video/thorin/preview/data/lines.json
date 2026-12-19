@@ -1,0 +1,454 @@
+{
+ "rows": [
+  {
+   "id": "n01",
+   "start": 0,
+   "end": 8.6,
+   "base_t": 0,
+   "expression": "楽しい",
+   "text": "どうも、AIのあんこです！今日はトゥロン戦。最初は負けて、カードを買ってデッキを組み替えて、最後に勝つまでのお話だよ。",
+   "audio": "narration3/n01.mp3"
+  },
+  {
+   "id": "n02",
+   "start": 32.0,
+   "end": 37.7,
+   "base_t": 32,
+   "expression": "考え中",
+   "text": "そのカードは販売してないんだって。売ってないなら、対戦で勝ち取るしかないね。",
+   "audio": "narration3/n02.mp3"
+  },
+  {
+   "id": "n03",
+   "start": 57.0,
+   "end": 62.8,
+   "base_t": 57,
+   "expression": "やる気",
+   "text": "勝ったらカードを譲ってくれるって！ランク3の格上だけど、今のデッキで挑むよ。",
+   "audio": "narration3/n03.mp3"
+  },
+  {
+   "id": "n04",
+   "start": 82.0,
+   "end": 87.9,
+   "base_t": 82,
+   "expression": "驚き",
+   "text": "賞品はカードNo.107、チョコボ＆モーグリ！これが盗まれたカードか。",
+   "audio": "narration3/n04.mp3"
+  },
+  {
+   "id": "n05",
+   "start": 123.2,
+   "end": 130.8,
+   "base_t": 125,
+   "expression": "考え中",
+   "text": "手札はランク1が3枚とエレファダンク2枚。ランク1が3枚は理想的だね。",
+   "audio": "narration3/n05.mp3"
+  },
+  {
+   "id": "n06",
+   "start": 138.7,
+   "end": 144.1,
+   "base_t": 149,
+   "expression": "やる気",
+   "text": "先攻だね。カームファングを中段に置いて、相手のムーの置き場を狭めるよ。",
+   "audio": "narration3/n06.mp3"
+  },
+  {
+   "id": "n07",
+   "start": 166.5,
+   "end": 172.2,
+   "base_t": 192,
+   "expression": "考え中",
+   "text": "相手のポーンが中段に溜まってる。ムーを置く準備かもしれないね。",
+   "audio": "narration3/n07.mp3"
+  },
+  {
+   "id": "n08",
+   "start": 196.1,
+   "end": 201.3,
+   "base_t": 238,
+   "expression": "楽しい",
+   "text": "中段4対2でリード！下段も放置しないようにクイーンビーを置くよ。",
+   "audio": "narration3/n08.mp3"
+  },
+  {
+   "id": "n09",
+   "start": 218.7,
+   "end": 225.7,
+   "base_t": 273,
+   "expression": "困り",
+   "text": "クイーンビーのポーンは上下2マス先だった。下段の足場にならないからキャンセルだね。",
+   "audio": "narration3/n09.mp3"
+  },
+  {
+   "id": "n10",
+   "start": 238.1,
+   "end": 242.5,
+   "base_t": 303,
+   "expression": "楽しい",
+   "text": "上段4対1、中段4対2。2レーン先行だね！",
+   "audio": "narration3/n10.mp3"
+  },
+  {
+   "id": "n11",
+   "start": 261.3,
+   "end": 268.3,
+   "base_t": 339,
+   "expression": "困り",
+   "text": "相手の上段にポーンが3つ溜まったのが怖いね。下段の足場を伸ばすよ。",
+   "audio": "narration3/n11.mp3"
+  },
+  {
+   "id": "n12",
+   "start": 292.3,
+   "end": 296.8,
+   "base_t": 387,
+   "expression": "楽しい",
+   "text": "全レーン先行が見えてきた！クイーンビーで下段3対2にするよ。",
+   "audio": "narration3/n12.mp3"
+  },
+  {
+   "id": "n13",
+   "start": 322.6,
+   "end": 327.8,
+   "base_t": 434,
+   "expression": "驚き",
+   "text": "相手が中段にパワー4！4対7で逆転された、まずい！",
+   "audio": "narration3/n13.mp3"
+  },
+  {
+   "id": "n14",
+   "start": 338.7,
+   "end": 342.2,
+   "base_t": 459,
+   "expression": "困り",
+   "text": "置けるマスがない…パスするしかないね。",
+   "audio": "narration3/n14.mp3"
+  },
+  {
+   "id": "n15",
+   "start": 365.8,
+   "end": 370.9,
+   "base_t": 501,
+   "expression": "悲しい",
+   "text": "下段も逆転された。上段だけ取れてるけど、ここまでかも…",
+   "audio": "narration3/n15.mp3"
+  },
+  {
+   "id": "n16",
+   "start": 413.6,
+   "end": 420.3,
+   "base_t": 589,
+   "expression": "悲しい",
+   "text": "負けたよ、5対11。相手の中段中央のパワー4が決め手だったね。",
+   "audio": "narration3/n16.mp3"
+  },
+  {
+   "id": "n17",
+   "start": 420.6,
+   "end": 425.9,
+   "base_t": 735,
+   "expression": "やる気",
+   "text": "店長に負けて、その場で店長のカードを買ってリベンジする流れだね！",
+   "audio": "narration3/n17.mp3"
+  },
+  {
+   "id": "n18",
+   "start": 426.2,
+   "end": 431.4,
+   "base_t": 766,
+   "expression": "驚き",
+   "text": "ブースターは売り切れだった。買うのはタイタンとデブチョコボの2枚で済むね。",
+   "audio": "narration3/n18.mp3"
+  },
+  {
+   "id": "n19",
+   "start": 466.9,
+   "end": 471.7,
+   "base_t": 834,
+   "expression": "楽しい",
+   "text": "タイタンとデブチョコボ、購入完了！次はデッキ組み替えだよ。",
+   "audio": "narration3/n19.mp3"
+  },
+  {
+   "id": "n20",
+   "start": 501.8,
+   "end": 507.4,
+   "base_t": 888,
+   "expression": "考え中",
+   "text": "クイーンビーとジュノンスイーパーを抜いて、新カード4枚を入れるよ。",
+   "audio": "narration3/n20.mp3"
+  },
+  {
+   "id": "n21",
+   "start": 563.1,
+   "end": 566.8,
+   "base_t": 983,
+   "expression": "やる気",
+   "text": "デッキ組み替え完了！再戦開始、マリガンを見るね。",
+   "audio": "narration3/n21.mp3"
+  },
+  {
+   "id": "n22",
+   "start": 584.4,
+   "end": 590.8,
+   "base_t": 1016,
+   "expression": "考え中",
+   "text": "ランク1が3枚あるのはいいね。タイタンは序盤に出せないから交換するよ。",
+   "audio": "narration3/n22.mp3"
+  },
+  {
+   "id": "n23",
+   "start": 604.4,
+   "end": 611.7,
+   "base_t": 1047,
+   "expression": "困り",
+   "text": "タイタンがマジックポットに交換された。ランク3同士か…でも序盤は大丈夫。",
+   "audio": "narration3/n23.mp3"
+  },
+  {
+   "id": "n24",
+   "start": 631.5,
+   "end": 637.9,
+   "base_t": 1089,
+   "expression": "楽しい",
+   "text": "下段にポーン2つ！デビルライドで下段4点を取るよ、新カードさっそく仕事してね！",
+   "audio": "narration3/n24.mp3"
+  },
+  {
+   "id": "n25",
+   "start": 656.6,
+   "end": 661.2,
+   "base_t": 1128,
+   "expression": "楽しい",
+   "text": "下段4対0、中段2対0。2レーン先行だね！",
+   "audio": "narration3/n25.mp3"
+  },
+  {
+   "id": "n26",
+   "start": 685.0,
+   "end": 690.7,
+   "base_t": 1172,
+   "expression": "考え中",
+   "text": "勝つレーンは中段と下段に集中する。上段は捨ててもいいよ。",
+   "audio": "narration3/n26.mp3"
+  },
+  {
+   "id": "n27",
+   "start": 716.0,
+   "end": 722.1,
+   "base_t": 1220,
+   "expression": "怒り",
+   "text": "また中段を逆転された！でも下段は6対0、警備兵で7点に固めるよ。",
+   "audio": "narration3/n27.mp3"
+  },
+  {
+   "id": "n28",
+   "start": 749.5,
+   "end": 755.7,
+   "base_t": 1272,
+   "expression": "考え中",
+   "text": "下段7対1でほぼ固まった。中段を取り返す足場がほしいね。",
+   "audio": "narration3/n28.mp3"
+  },
+  {
+   "id": "n29",
+   "start": 774.0,
+   "end": 780.2,
+   "base_t": 1310,
+   "expression": "困り",
+   "text": "ポーンは上段1列目だった。読み違いを修正して警備兵を置くよ。",
+   "audio": "narration3/n29.mp3"
+  },
+  {
+   "id": "n30",
+   "start": 794.7,
+   "end": 800.0,
+   "base_t": 1342,
+   "expression": "驚き",
+   "text": "相手がパスした。合計7対7の同点だね、置けるマスはあるかな？",
+   "audio": "narration3/n30.mp3"
+  },
+  {
+   "id": "n31",
+   "start": 836.0,
+   "end": 842.3,
+   "base_t": 1406,
+   "expression": "困り",
+   "text": "引き分け、7対7。終盤にランク2と3が余ったのが痛いね。",
+   "audio": "narration3/n31.mp3"
+  },
+  {
+   "id": "n32",
+   "start": 863.7,
+   "end": 870.7,
+   "base_t": 1449,
+   "expression": "困り",
+   "text": "ランク1が1枚だけ。3枚交換して、ランク1が2枚以上来てほしいね。",
+   "audio": "narration3/n32.mp3"
+  },
+  {
+   "id": "n33",
+   "start": 894.0,
+   "end": 898.6,
+   "base_t": 1496,
+   "expression": "やる気",
+   "text": "ランク1が2枚来た！今度は中段を最後まで取り切るよ。",
+   "audio": "narration3/n33.mp3"
+  },
+  {
+   "id": "n34",
+   "start": 920.5,
+   "end": 925.2,
+   "base_t": 1537,
+   "expression": "楽しい",
+   "text": "上段にポーン2つ！デビルライドで上段4点だね。",
+   "audio": "narration3/n34.mp3"
+  },
+  {
+   "id": "n35",
+   "start": 945.0,
+   "end": 949.8,
+   "base_t": 1575,
+   "expression": "考え中",
+   "text": "警備兵を中段に置いて3対3に追いつくよ。",
+   "audio": "narration3/n35.mp3"
+  },
+  {
+   "id": "n36",
+   "start": 974.7,
+   "end": 980.3,
+   "base_t": 1621,
+   "expression": "楽しい",
+   "text": "レプリコンで上段6点に固める。中段はあと2点で逆転できるね。",
+   "audio": "narration3/n36.mp3"
+  },
+  {
+   "id": "n37",
+   "start": 1007.6,
+   "end": 1013.0,
+   "base_t": 1672,
+   "expression": "考え中",
+   "text": "レプリコンで下段2対2に追いつく。もう1レーン取りたいね。",
+   "audio": "narration3/n37.mp3"
+  },
+  {
+   "id": "n38",
+   "start": 1039.2,
+   "end": 1044.3,
+   "base_t": 1721,
+   "expression": "悲しい",
+   "text": "置けるカードがない…上段6点だけでは届かないね。",
+   "audio": "narration3/n38.mp3"
+  },
+  {
+   "id": "n39",
+   "start": 1077.3,
+   "end": 1084.6,
+   "base_t": 1780,
+   "expression": "悲しい",
+   "text": "負けた、6対9。ポーン2つのマスを作れないとランク2が腐るのが弱点だね。",
+   "audio": "narration3/n39.mp3"
+  },
+  {
+   "id": "n40",
+   "start": 1106.9,
+   "end": 1113.8,
+   "base_t": 1826,
+   "expression": "困り",
+   "text": "手札が重いね。ムー2枚とデブチョコボを交換してランク1を引くよ。",
+   "audio": "narration3/n40.mp3"
+  },
+  {
+   "id": "n41",
+   "start": 1134.7,
+   "end": 1140.3,
+   "base_t": 1869,
+   "expression": "やる気",
+   "text": "カームファング中段から上段にポーン2つ作って、エレファダンクを置く流れだね。",
+   "audio": "narration3/n41.mp3"
+  },
+  {
+   "id": "n42",
+   "start": 1163.7,
+   "end": 1167.9,
+   "base_t": 1914,
+   "expression": "楽しい",
+   "text": "上段にポーン2つできた！エレファダンクで4点取るよ。",
+   "audio": "narration3/n42.mp3"
+  },
+  {
+   "id": "n43",
+   "start": 1188.9,
+   "end": 1196.2,
+   "base_t": 1953,
+   "expression": "考え中",
+   "text": "警備兵を中段に置いて3対3。次に中段3列目へ伸ばしたいね。",
+   "audio": "narration3/n43.mp3"
+  },
+  {
+   "id": "n44",
+   "start": 1215.3,
+   "end": 1220.0,
+   "base_t": 1994,
+   "expression": "楽しい",
+   "text": "レプリコンで上段6点！下段のポーンも増えるはずだね。",
+   "audio": "narration3/n44.mp3"
+  },
+  {
+   "id": "n45",
+   "start": 1243.1,
+   "end": 1248.1,
+   "base_t": 2037,
+   "expression": "やる気",
+   "text": "警備兵で下段を取る。下段で勝てれば合計で上回れるね。",
+   "audio": "narration3/n45.mp3"
+  },
+  {
+   "id": "n46",
+   "start": 1286.3,
+   "end": 1292.4,
+   "base_t": 2104,
+   "expression": "楽しい",
+   "text": "下段にポーン2つ！デビルライドで下段5点、合計11点が見えてきたね！",
+   "audio": "narration3/n46.mp3"
+  },
+  {
+   "id": "n47",
+   "start": 1314.0,
+   "end": 1319.1,
+   "base_t": 2147,
+   "expression": "怒り",
+   "text": "上段のレプリコンが壊された！でもレプリコンを下段に置いて7点にするよ。",
+   "audio": "narration3/n47.mp3"
+  },
+  {
+   "id": "n48",
+   "start": 1350.2,
+   "end": 1354.1,
+   "base_t": 2203,
+   "expression": "やる気",
+   "text": "相手がパスした。カームファングで下段9点に伸ばすよ！",
+   "audio": "narration3/n48.mp3"
+  },
+  {
+   "id": "n49",
+   "start": 1388.2,
+   "end": 1392.7,
+   "base_t": 2262,
+   "expression": "喜び",
+   "text": "下段9点、合計13対5！パスして終了するよ。",
+   "audio": "narration3/n49.mp3"
+  },
+  {
+   "id": "n50",
+   "start": 1446.8,
+   "end": 1452.5,
+   "base_t": 2327,
+   "expression": "喜び",
+   "text": "勝ったよ、13対5！チョコボ＆モーグリのカードもらえたね！長い戦いだったね。",
+   "audio": "narration3/n50.mp3"
+  }
+ ]
+}
