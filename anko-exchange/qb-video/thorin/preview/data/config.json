@@ -1,1 +1,38 @@
-{"video": "../sped.mp4", "expression_base": "../../qb2/expr/"}
+{
+ "video": "../base.mp4",
+ "expression_base": "../../qb2/expr/",
+ "segments": [
+  {
+   "start": 0,
+   "end": 120,
+   "rate": 1.0
+  },
+  {
+   "start": 120,
+   "end": 660,
+   "rate": 1.55
+  },
+  {
+   "start": 660,
+   "end": 720,
+   "rate": 1.0
+  },
+  {
+   "start": 720,
+   "end": 2280,
+   "rate": 1.55
+  },
+  {
+   "start": 2280,
+   "end": 2352,
+   "rate": 1.0
+  }
+ ],
+ "skips": [
+  {
+   "start": 580,
+   "end": 715,
+   "reason": "初戦後待機"
+  }
+ ]
+}
