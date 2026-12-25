@@ -2,6 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>anko switch web controller</title>
 <style>
   body { margin:0; background:#111; color:#ddd; font-family:sans-serif; }
@@ -20,9 +21,9 @@
 <body>
 <div id="bar">
   <span class="st">WS: <span id="ws" class="ng">未接続</span></span>
-  <span class="st">コントローラ: <span id="pad" class="ng">未接続</span></span>
+  <span class="st">コントローラ: <span id="pad" class="ng">未接続</span> <button id="reconnect" disabled>再接続</button> <span class="st">2P: <span id="pad2">未接続</span></span> <button id="connect2p">2P接続</button> <button id="target">操作対象: 1P</button></span>
   <label class="st">カメラ: <select id="cam"></select></label>
-  <label class="st">音声: <select id="mic"></select></label>
+  <label class="st">音声: <select id="mic"></select></label> <button id="recBtn">録画開始</button> <span id="recStatus"></span>
   <button id="abtn">音声: ON</button>
   <span class="st" id="astat"></span>
   <span class="st">音量 <span id="lvlwrap"><span id="lvl"></span></span></span>
@@ -45,8 +46,8 @@
   ボタンを0.35秒以上押して離すと「長押し」入力も送られます（クイーンズ・ブラッドのパスなど）。<br>
   トグルモード: ボタン／スティックを1回押すと押しっぱなしになり、もう1回押すと離れます。モードを切ると全部離れます。<br>
   音声はUSBキャプチャの音声入力から取り込みます（このページを録画すると音も入ります）。音が出ない時は「音声: ON」ボタンを押すか、画面を一度クリックしてください。<br>
-  レコード開始／終了: コントローラ入力の履歴を、セッション開始からの経過秒数つきでVM上のファイル（logs/session_*.log）に保存します。セッション名は任意入力です。
-</div>
+  レコード開始／終了: コントローラ入力の履歴を、セッション開始からの経過秒数つきでVM上のファイル（logs/session_*.log）に保存します。セッション名は任意入力です。 録画開始で入力レコードも自動開始し、録画停止で自動終了します（手動のレコード開始／終了ボタンも従来どおり使えます）。<br>再接続: Switchで「持ちかた/順番を変える」画面を開いてから「再接続」ボタンを押してください。接続待ちの間はその画面を開いたまま待ってください。
+2P: CSRドングルをVMへ渡してから「2P接続」を押し、Switchの「持ちかた/順番を変える」画面でスロット2に入ってください。<kbd>P</kbd>キーまたは「操作対象」ボタンで1P/2Pを切り替えます（現在の対象がボタンに表示されます）。<br></div>
 <script>
 const v = document.getElementById('v');
 const camSel = document.getElementById('cam');
@@ -202,17 +203,45 @@ abtn.onclick = () => {
 micSel.onchange = () => { startAudio(); };
 
 // ---------- websocket ----------
+let targetPlayer = 1;
+let conn2State = "disconnected";
+const pad2El = document.getElementById("pad2");
+const connect2pBtn = document.getElementById("connect2p");
+const targetBtn = document.getElementById("target");
+function toggleTarget() {
+  targetPlayer = targetPlayer === 1 ? 2 : 1;
+  targetBtn.textContent = "操作対象: " + targetPlayer + "P";
+}
+targetBtn.onclick = toggleTarget;
+function showConn2(conn2, reason) {
+  conn2State = conn2 || "disconnected";
+  const label = {connected: "接続済み", waiting: "接続待ち", disconnected: "未接続"}[conn2State] || conn2State;
+  pad2El.textContent = reason ? label + "（" + reason + "）" : label;
+  connect2pBtn.textContent = (conn2State === "connected" || conn2State === "waiting") ? "2P切断" : "2P接続";
+}
+connect2pBtn.onclick = () => {
+  send({t: (conn2State === "connected" || conn2State === "waiting") ? "disconnect2p" : "connect2p"});
+};
+
+const reconnectBtn = document.getElementById('reconnect');
+function showConn(conn) {
+  const labels = {connected: '接続済み', waiting: '接続待ち（Switch側で「持ちかた/順番を変える」を開いてください）', reconnecting: '再接続中…', disconnected: '切断（再接続ボタンを押してください）'};
+  padEl.textContent = labels[conn] || conn;
+  padEl.className = conn === 'connected' ? 'ok' : 'ng';
+  reconnectBtn.disabled = (conn === 'reconnecting' || conn === 'waiting');
+}
+reconnectBtn.onclick = () => { showConn('reconnecting'); send({t: 'reconnect'}); };
 let ws = null;
 function connect() {
   ws = new WebSocket('ws://' + location.host + '/ws');
   ws.onopen = () => { wsEl.textContent = '接続'; wsEl.className = 'ok'; };
-  ws.onclose = () => { wsEl.textContent = '切断（再接続します）'; wsEl.className = 'ng'; setTimeout(connect, 2000); };
+  ws.onclose = () => { wsEl.textContent = '切断（再接続します）'; wsEl.className = 'ng'; padEl.textContent = '不明（サーバ未接続）'; padEl.className = 'ng'; reconnectBtn.disabled = true; setTimeout(connect, 2000); };
   ws.onmessage = (ev) => {
     try {
       const m = JSON.parse(ev.data);
       if (m.type === 'status') {
-        padEl.textContent = m.connected ? '接続済み' : '接続待ち（Switch側で「持ちかた/順番を変える」を開いてください）';
-        padEl.className = m.connected ? 'ok' : 'ng';
+        showConn(m.conn || (m.connected ? 'connected' : 'waiting'));
+    showConn2(m.conn2, m.reason2);
       }
     } catch (e) {}
   };
@@ -220,7 +249,7 @@ function connect() {
 connect();
 function send(obj) {
   if (ws && ws.readyState === 1) {
-    ws.send(JSON.stringify(obj));
+    if (["press", "down", "up", "stick", "center"].includes(obj.t)) obj.p = targetPlayer; ws.send(JSON.stringify(obj));
     lastEl.textContent = JSON.stringify(obj);
   }
 }
@@ -232,6 +261,16 @@ let recording = false;
 function showRec() {
   recEl.textContent = recording ? '記録中' : '停止中';
   recEl.className = recording ? 'ok' : 'ng';
+}
+// syncrec: 録画開始で入力レコードも自動開始、録画停止で自動終了
+function startInputRecord(label){
+  if(recording) send({t:'session_end'});
+  send({t:'session_start', label});
+  recording = true; showRec();
+}
+function stopInputRecord(){
+  if(recording) send({t:'session_end'});
+  recording = false; showRec();
 }
 document.getElementById('recstart').onclick = () => {
   send({ t: 'session_start', label: recLabelEl.value.trim() });
@@ -254,8 +293,8 @@ const BUTTONS = {
 };
 const held = { L: new Set(), R: new Set() };
 const STICK_KEYS = {
-  KeyW: ['L', 0, -100], KeyS: ['L', 0, 100], KeyA: ['L', -100, 0], KeyD: ['L', 100, 0],
-  ArrowUp: ['R', 0, -100], ArrowDown: ['R', 0, 100], ArrowLeft: ['R', -100, 0], ArrowRight: ['R', 100, 0]
+  KeyW: ['L', 0, 100], KeyS: ['L', 0, -100], KeyA: ['L', -100, 0], KeyD: ['L', 100, 0],
+  ArrowUp: ['R', 0, 100], ArrowDown: ['R', 0, -100], ArrowLeft: ['R', -100, 0], ArrowRight: ['R', 100, 0]
 };
 function stickVector(side) {
   let x = 0, y = 0;
@@ -296,6 +335,7 @@ toggleEl.addEventListener('change', () => {
   if (!toggleMode) releaseAll();
 });
 window.addEventListener('keydown', (e) => {
+  if (e.code === "KeyP" && !e.repeat) { toggleTarget(); return; }
   if (e.target && e.target.id === 'reclabel') return;
   if (e.repeat) return;
   if (STICK_KEYS[e.code]) {
@@ -348,6 +388,76 @@ window.addEventListener('blur', () => {
   if (toggleMode) return;
   held.L.clear(); held.R.clear();
   send({ t: 'center', s: 'L' }); send({ t: 'center', s: 'R' });
+});
+
+const recBtn = document.getElementById("recBtn");
+const recStatus = document.getElementById("recStatus");
+let recRecorder=null, recWritable=null, recBytes=0, recWriteError=false;
+let recTimer = null, recStartTs = 0, recUseFile = false, recAudioNote = "", recFileName = "", recWriteChain = Promise.resolve();
+function recPad(n){ return (n<10?"0":"")+n; }
+function recTimestamp(){ const d=new Date(); return d.getFullYear()+recPad(d.getMonth()+1)+recPad(d.getDate())+"_"+recPad(d.getHours())+recPad(d.getMinutes())+recPad(d.getSeconds()); }
+function recFmtTime(sec){ const m=Math.floor(sec/60), ss=sec%60; return recPad(m)+":"+recPad(ss); }
+function recUpdateStatus(){ if(!recStartTs) return; const sec=Math.floor((Date.now()-recStartTs)/1000); recStatus.textContent="● レコード: 録画中（ファイル直接） "+recFmtTime(sec)+" / "+(recBytes/1048576).toFixed(1)+" MB"+recAudioNote; }
+async function recStart(){
+const vTracks = (v.srcObject && v.srcObject.getVideoTracks) ? v.srcObject.getVideoTracks().filter(function(t){return t.readyState==="live";}) : [];
+if(!vTracks.length){ alert("映像が取得できていません"); return; }
+let aTracks = [];
+if(audioStream && audioStream.getAudioTracks) aTracks = audioStream.getAudioTracks().filter(function(t){return t.readyState==="live";});
+if(!aTracks.length && v.srcObject && v.srcObject.getAudioTracks) aTracks = v.srcObject.getAudioTracks().filter(function(t){return t.readyState==="live";});
+recAudioNote = aTracks.length ? "" : "（音声なし：映像のみ）";
+const recStream = new MediaStream(vTracks.concat(aTracks));
+recBytes = 0; recWriteError=false; recWritable = null; recUseFile = false; recWriteChain = Promise.resolve();
+recFileName = "switch_" + recTimestamp() + ".webm";
+if(!window.showSaveFilePicker){
+recStatus.textContent="● レコード: エラー（保存ダイアログが使えません）";
+alert("ファイル保存ダイアログが使えないため録画を開始できません。Braveの場合は brave://flags/#file-system-access-api を有効にしてください。");
+return;
+}
+try{
+const handle = await window.showSaveFilePicker({suggestedName: recFileName, types:[{description:"WebM動画", accept:{"video/webm":[".webm"]}}]});
+recWritable = await handle.createWritable();
+    if(handle.name) recFileName = handle.name;
+recUseFile=true;
+}catch(e){
+recWritable=null; recUseFile=false;
+recStatus.textContent="● レコード: エラー（保存先を選べませんでした: "+(e&&e.name?e.name:e)+"）";
+return;
+}
+let mime = "";
+const cands = ["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+for(let i=0;i<cands.length;i++){ if(window.MediaRecorder && MediaRecorder.isTypeSupported(cands[i])){ mime = cands[i]; break; } }
+const opts = {videoBitsPerSecond:12000000, audioBitsPerSecond:192000};
+if(mime) opts.mimeType = mime;
+try{ recRecorder = new MediaRecorder(recStream, opts); }
+catch(e){ alert("録画を開始できません: " + e.message); if(recWritable){ try{ await recWritable.close(); }catch(_e){} recWritable = null; } return; }
+recRecorder.ondataavailable = function(ev){
+if(!ev.data || !ev.data.size) return;
+recBytes += ev.data.size;
+if(recUseFile && recWritable){ const d=ev.data; const w=recWritable; recWriteChain=recWriteChain.then(function(){ return w.write(d); }).catch(function(e){ recWriteError=true; }); }
+else { recWriteError=true; }
+};
+recRecorder.onstop = async function(){
+if(recTimer){ clearInterval(recTimer); recTimer = null; }
+const sec = recStartTs ? Math.floor((Date.now()-recStartTs)/1000) : 0;
+let recSaveOk=false;
+if(recUseFile && recWritable){ try{ await recWriteChain; await recWritable.close(); recSaveOk=!recWriteError; }catch(e){ recWriteError=true; } recWritable=null; }
+recBtn.textContent = "録画開始"; recBtn.disabled = false;
+recStatus.textContent=recSaveOk?"録画完了 " + recFmtTime(sec) + " / " + (recBytes/1048576).toFixed(1) + " MB" + recAudioNote:"● レコード: エラー（ファイル保存に失敗しました）";
+recRecorder = null; recStartTs = 0;
+};
+recRecorder.onerror = function(ev){ recStatus.textContent = "録画エラー"; };
+recStartTs = Date.now();
+recRecorder.start(1000);
+  startInputRecord(recFileName.replace(/\.[^.]+$/, ''));
+recBtn.textContent = "録画停止";
+recUpdateStatus();
+recTimer = setInterval(recUpdateStatus, 1000);
+}
+recBtn.addEventListener("click", async function(){
+if(recRecorder && recRecorder.state !== "inactive"){ recBtn.disabled = true; recStatus.textContent = "保存中..."; recRecorder.stop(); stopInputRecord(); return; }
+recBtn.disabled = true;
+try{ await recStart(); }catch(e){ recStatus.textContent = "録画エラー: " + e.message; }
+recBtn.disabled = false;
 });
 </script>
 </body>
